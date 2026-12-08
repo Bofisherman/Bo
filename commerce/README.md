@@ -1,4 +1,4 @@
-# BO FISHERMANN 2.0 — development shop
+# Boz 2.0 — development shop
 
 The independent Django application lives in `commerce/`. The legacy Flask course site stays at the repository root. Do not connect the new shop to its database or deploy this branch to the existing live service.
 

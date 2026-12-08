@@ -1,4 +1,4 @@
-{% extends "shop/base.html" %}{% block title %}Collection — BO FISHERMANN{% endblock %}{% block content %}
+{% extends "shop/base.html" %}{% block title %}Collection — Boz{% endblock %}{% block content %}
 <section class="section catalog">
   <span class="eyebrow">01 — THE COLLECTION</span><h1 class="page-title">Find your gear<span>.</span></h1>
   <nav class="filters" aria-label="Product categories"><a class="{% if not category %}selected{% endif %}" href="{% url 'catalog' %}?q={{ query|urlencode }}&sort={{ sort }}">All</a>{% for key,label in categories %}<a class="{% if category == key %}selected{% endif %}" href="?category={{ key }}&q={{ query|urlencode }}&sort={{ sort }}">{{ label }}</a>{% endfor %}</nav>

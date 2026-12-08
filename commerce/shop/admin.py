@@ -40,4 +40,4 @@ class OrderAdmin(admin.ModelAdmin):
     def mark_shipped(self, request, queryset):
         queryset.filter(status=Order.Status.PAID).update(status=Order.Status.SHIPPED)
 
-admin.site.site_header = "BO FISHERMANN / Studio"
+admin.site.site_header = "Boz / Studio"

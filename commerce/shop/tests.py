@@ -135,3 +135,11 @@ class ShopTests(TestCase):
             relative = f"shop/photography/{filename}"
             self.assertTrue(finders.find(relative))
             self.assertContains(response, relative)
+
+    def test_brand_identity(self):
+        response = self.client.get("/")
+        self.assertContains(response, "Boz — Born to cast")
+        self.assertContains(response, "BORN TO CAST")
+        self.assertContains(response, "BORN<br>TO <span>CAST</span>", html=True)
+        self.assertContains(self.client.get("/shop/"), "Collection — Boz")
+        self.assertContains(self.client.get("/admin/login/"), "Boz / Studio")
