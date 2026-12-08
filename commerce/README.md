@@ -114,3 +114,53 @@ Render secret environment settings (never commit its credentials):
 No external email provider has been connected or tested in this implementation.
 Before public release, configure abuse throttling across workers, sanitize access
 logs to avoid retaining verification URLs, use HTTPS, and test deliverability.
+
+## Free public brand preview (no commerce or customer data)
+
+The public preview is a **static export**, not a running Django application.
+It uses the same storefront templates and brand assets as the local shop, but
+builds from a fresh in-memory database containing only fictional concepts.
+There are no customer accounts, purchase forms, stock counts, prices, admin,
+payment handlers, uploaded media, or live database connections in the export.
+The collection's category filters and search run entirely in the browser.
+
+From `commerce/` (with your virtual environment activated):
+
+```bash
+python -m pip install -r requirements.txt
+python build_preview.py
+python -m http.server 8080 --directory preview_dist --bind 127.0.0.1
+```
+
+Open http://127.0.0.1:8080/. The generated folder is ignored by Git and replaced
+each time you run the build. Keep using `python manage.py runserver` on port
+8000 for the full local development shop. Never run a Django web server with
+the export-only `config.preview_settings` module.
+
+### Render static preview (separate service)
+
+Create **New → Static Site**, not Web Service. Keep the existing live Flask
+service, database and DNS untouched until the new preview is reviewed.
+
+| Setting | Value |
+|---|---|
+| Name | boz-brand-preview |
+| Repository | Bofisherman/Bo |
+| Branch | v2-ecommerce |
+| Root Directory | commerce |
+| Build Command | python -m pip install -r requirements.txt && python build_preview.py |
+| Publish Directory | preview_dist |
+
+Do not copy any production environment variables, database URLs, SMTP keys
+or Stripe keys into this static service. No additional database is necessary.
+Review the generated onrender.com URL before making any domain changes.
+Render's static tier is free within its usage allowances; verify those limits
+and that your existing domain quota is sufficient before connecting the domain.
+Before making the preview public, confirm image rights and any required legal
+notice for the intended audience. Search-engine indexing is discouraged during
+development (noindex/robots.txt); these are not access controls.
+
+Once the preview has been reviewed and you explicitly approve the cutover,
+connect your existing domain to the static service and update DNS as prescribed
+by Render. Keep the legacy service intact until the cutover is verified.
+This is not a commercial launch; never collect real orders or customer data here.

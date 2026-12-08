@@ -1,10 +1,11 @@
 {% load static %}<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+{% if brand_preview %}<meta name="robots" content="noindex, nofollow">{% endif %}
 <title>{% block title %}Boz — Born to cast{% endblock %}</title>
 <link rel="stylesheet" href="{% static 'shop/style.css' %}"></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="notice">FIELD TEST / DEVELOPMENT STORE — NO REAL PAYMENTS</div>
+<div class="notice">{% if brand_preview %}BOZ / COLLECTION PREVIEW — NOT YET AVAILABLE FOR PURCHASE{% else %}FIELD TEST / DEVELOPMENT STORE — NO REAL PAYMENTS{% endif %}</div>
 <header class="site-header">
   <a class="brand" href="{% url 'home' %}" aria-label="Boz home"><span class="wordmark">BOZ</span><span class="wordmark-sub">BORN TO CAST</span></a>
   <nav class="main-nav" aria-label="Main navigation">
@@ -15,20 +16,20 @@
       <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/></svg>
       <span class="action-label">Search</span>
     </a>
-    <a class="account-link" href="{% url 'account' %}" aria-label="{% if user.is_authenticated %}Your account{% else %}Sign in{% endif %}">
+    {% if not brand_preview %}<a class="account-link" href="{% url 'account' %}" aria-label="{% if user.is_authenticated %}Your account{% else %}Sign in{% endif %}">
       <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-1.5a7.5 7.5 0 0 1 15 0V20" stroke-linecap="round"/></svg>
       <span class="action-label">{% if user.is_authenticated %}Account{% else %}Sign in{% endif %}</span>
     </a>
     <a class="bag-link" href="{% url 'cart' %}" aria-label="Shopping bag, {{ cart_count }} items">
       <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 8h14l1.2 12H3.8L5 8Z" stroke-linejoin="round"/><path d="M9 9V6a3 3 0 0 1 6 0v3" stroke-linecap="round"/></svg><span>{{ cart_count }}</span>
-    </a>
+    </a>{% endif %}
   </div>
 </header>
 {% if messages %}<div class="messages">{% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}</div>{% endif %}
 <main id="main">{% block content %}{% endblock %}</main>
 <footer class="site-footer">
   <div><a class="footer-brand" href="{% url 'home' %}">BOZ</a><p>Born to cast</p></div>
-  <nav aria-label="Footer navigation"><a href="{% url 'catalog' %}">Collection</a><a href="{% url 'home' %}#story">Our story</a><a href="{% url 'cart' %}">Your bag</a><a href="{% url 'account' %}">Account</a></nav>
-  <div class="footer-bottom">Independent fishing brand in development. Sample products, prices and shipping only.</div>
+  <nav aria-label="Footer navigation"><a href="{% url 'catalog' %}">Collection</a><a href="{% url 'home' %}#story">Our story</a>{% if not brand_preview %}<a href="{% url 'cart' %}">Your bag</a><a href="{% url 'account' %}">Account</a>{% endif %}</nav>
+  <div class="footer-bottom">{% if brand_preview %}Independent fishing brand in development. All products are concepts; no purchases or customer accounts are available.{% else %}Independent fishing brand in development. Sample products, prices and shipping only.{% endif %}</div>
 </footer>
 </body></html>

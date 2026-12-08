@@ -9,3 +9,5 @@ media/
 
 # Keep Django migrations in version control.
 !shop/migrations/
+
+preview_dist/

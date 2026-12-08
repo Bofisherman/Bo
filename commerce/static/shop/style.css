@@ -265,3 +265,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible { 
 .account-order p { margin: 4px 0; font-size: .85rem }
 .account-order > div:last-child { text-align: right }
 @media(max-width: 620px) { .account-layout { grid-template-columns: 1fr } .account-shell { padding: 30px var(--gutter) } .header-actions { gap: 11px } }
+
+/* Public collection preview */
+[hidden] { display: none !important; }
+.preview-specs h2 { font-size: 1.1rem; margin-top: 24px; }
+.preview-specs ul { padding-left: 1.2rem; line-height: 1.8; }
