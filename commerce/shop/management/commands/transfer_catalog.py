@@ -70,10 +70,10 @@ def copy_catalog(source, target):
                 ProductAsset.objects.using(target).create(name=photo_name, data=data)
             product = Product.objects.using(target).create(
                 name=old.name, slug=old.slug, category=old.category, description=old.description,
-                photo=photo_name, image_url=old.image_url, active=old.active)
+                photo=photo_name, image_url=old.image_url, active=old.active, bestseller=old.bestseller)
             Variant.objects.using(target).bulk_create([
                 Variant(product=product, sku=v.sku, colour=v.colour, size=v.size,
-                        price=v.price, stock=v.stock, active=v.active)
+                        price=v.price, compare_at_price=v.compare_at_price, stock=v.stock, active=v.active)
                 for v in old.variants.using(source).all()])
             count += 1
         return count

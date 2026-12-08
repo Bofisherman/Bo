@@ -1,5 +1,6 @@
 import json
 from django import forms
+from PIL import Image
 from django.conf import settings
 from django.contrib import admin, messages
 from django.core.exceptions import SuspiciousFileOperation
@@ -10,7 +11,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from django.db.models import Count, Q
 from django.utils.html import format_html
-from .models import Product, Variant, Order, OrderItem
+from .models import Product, Variant, Order, OrderItem, StoryCover
 from .publication import prepare_catalog
 from .git_publish import publish_catalog, PublishError
 from django.template.response import TemplateResponse
@@ -44,10 +45,7 @@ class ProductAdminForm(forms.ModelForm):
         return photo
 
 
-@admin.register(Product)
-class ProductAdmin(admin.ModelAdmin):
-    change_form_template = "admin/shop/product/change_form.html"
-    form = ProductAdminForm
+class BinaryPhotoAdmin(admin.ModelAdmin):
 
     @method_decorator(csrf_protect)
     def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
@@ -133,6 +131,11 @@ class ProductAdmin(admin.ModelAdmin):
         return JsonResponse({"error": "Save could not be completed. Check the product list before retrying."},
                             status=400)
 
+@admin.register(Product)
+class ProductAdmin(BinaryPhotoAdmin):
+    change_form_template = "admin/shop/product/change_form.html"
+    form = ProductAdminForm
+
     def can_publish(self, request):
         return (settings.DEBUG and request.user.is_superuser and
                 request.META.get("REMOTE_ADDR") in {"127.0.0.1", "::1"})
@@ -206,16 +209,16 @@ class ProductAdmin(admin.ModelAdmin):
             if not Product.objects.filter(photo=previous).exists():
                 ProductAsset.objects.filter(name=previous).delete()
 
-    list_display = ("thumbnail", "name", "category", "variant_count", "active", "created")
+    list_display = ("thumbnail", "name", "category", "variant_count", "bestseller", "active", "created")
     list_display_links = ("thumbnail", "name")
     list_per_page = 30
     ordering = ("-created",)
     readonly_fields = ("thumbnail", "created")
-    fieldsets = (("Product identity", {"fields": ("name", "slug", "category", "active")}),
+    fieldsets = (("Product identity", {"fields": ("name", "slug", "category", "bestseller", "active")}),
                  ("Product information", {"fields": ("description",)}),
                  ("Photography", {"fields": ("thumbnail", "photo", "image_url")}),
                  ("Record", {"fields": ("created",)}))
-    list_filter = ("category", "active")
+    list_filter = ("category", "bestseller", "active")
     search_fields = ("name", "slug")
     prepopulated_fields = {"slug": ("name",)}
     inlines = [VariantInline]
@@ -254,7 +257,7 @@ class StockLevelFilter(admin.SimpleListFilter):
 
 @admin.register(Variant)
 class VariantAdmin(admin.ModelAdmin):
-    list_display = ("sku", "product", "colour", "size", "stock", "price", "active")
+    list_display = ("sku", "product", "colour", "size", "stock", "price", "compare_at_price", "active")
     list_filter = (StockLevelFilter, "active", "product__category")
     list_select_related = ("product",)
     list_per_page = 40
@@ -284,3 +287,47 @@ class OrderAdmin(admin.ModelAdmin):
     def mark_shipped(self, request, queryset):
         count = queryset.filter(status=Order.Status.PAID).update(status=Order.Status.SHIPPED)
         self.message_user(request, f"{count} paid development order(s) marked shipped.", messages.SUCCESS)
+
+class StoryCoverForm(forms.ModelForm):
+    photo = forms.ImageField(required=True, help_text="JPG, PNG or WebP, up to 10 MB. This photo will be visible to website visitors, but never committed to GitHub.")
+
+    class Meta:
+        model = StoryCover
+        fields = ()
+
+    def clean_photo(self):
+        from .cloud_media import encode_photo
+        photo = self.cleaned_data["photo"]
+        if photo.size > MAX_PHOTO_BYTES:
+            raise forms.ValidationError("Choose an image under 10 MB.")
+        try:
+            self.encoded_photo = encode_photo(photo)
+        except (ValueError, OSError, Image.DecompressionBombError):
+            raise forms.ValidationError("Choose a valid JPG, PNG or WebP within 40 megapixels.")
+        return photo
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        obj.data = self.encoded_photo
+        if commit:
+            obj.save()
+        return obj
+
+
+@admin.register(StoryCover)
+class StoryCoverAdmin(BinaryPhotoAdmin):
+    form = StoryCoverForm
+    change_form_template = "admin/shop/product/change_form.html"
+    fields = ("current_cover", "photo")
+    readonly_fields = ("current_cover",)
+    list_display = ("__str__", "updated")
+    actions = None
+
+    def has_add_permission(self, request):
+        return super().has_add_permission(request) and not StoryCover.objects.exists()
+
+    @admin.display(description="Current cover")
+    def current_cover(self, obj):
+        if obj and obj.pk and obj.data:
+            return format_html('<img src="{}" alt="Current story cover" style="max-width: min(100%, 560px); height:auto;">', reverse("story_cover"))
+        return "Default landscape used until you save your cover."

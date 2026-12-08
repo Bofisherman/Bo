@@ -1,13 +1,14 @@
 {% extends "shop/base.html" %}{% load static %}{% block title %}Collection — Boz{% endblock %}{% block content %}
 <section class="section catalog">
-  <span class="eyebrow">01 — THE COLLECTION</span><h1 class="page-title">Find your gear<span>.</span></h1>
+  <span class="eyebrow">01 — THE COLLECTION</span><h1 class="page-title">{% if collection == "bestsellers" %}Bestsellers{% elif collection == "sale" %}Sale{% else %}Find your gear{% endif %}<span>.</span></h1>
+  {% if not brand_preview %}<nav class="collection-tabs" aria-label="Collections"><a href="{% url 'catalog' %}" {% if not collection %}aria-current="page"{% endif %}>All products</a><a href="{% url 'catalog' %}?collection=bestsellers" {% if collection == 'bestsellers' %}aria-current="page"{% endif %}>Bestsellers</a><a href="{% url 'catalog' %}?collection=sale" {% if collection == 'sale' %}aria-current="page"{% endif %}>Sale</a></nav>{% if collection == 'bestsellers' %}<p class="section-intro">Curated BOZ favourites — not sales rankings.</p>{% endif %}{% endif %}
   {% if brand_preview %}
   <nav class="filters" aria-label="Product categories" id="preview-filters"><a href="?category=" data-filter="">All</a>{% for key,label in categories %}<a href="?category={{ key }}" data-filter="{{ key }}">{{ label }}</a>{% endfor %}</nav>
   <div class="catalog-controls"><div><label for="q">Search concepts</label><input id="q" type="search" placeholder="Name or keyword" maxlength="100"></div></div>
   {% else %}
-  <nav class="filters" aria-label="Product categories"><a class="{% if not category %}selected{% endif %}" href="{% url 'catalog' %}?q={{ query|urlencode }}&sort={{ sort }}">All</a>{% for key,label in categories %}<a class="{% if category == key %}selected{% endif %}" href="?category={{ key }}&q={{ query|urlencode }}&sort={{ sort }}">{{ label }}</a>{% endfor %}</nav>
+  <nav class="filters" aria-label="Product categories"><a class="{% if not category %}selected{% endif %}" href="{% url 'catalog' %}?q={{ query|urlencode }}&sort={{ sort }}&collection={{ collection }}">All</a>{% for key,label in categories %}<a class="{% if category == key %}selected{% endif %}" href="?category={{ key }}&q={{ query|urlencode }}&sort={{ sort }}&collection={{ collection }}">{{ label }}</a>{% endfor %}</nav>
   <form class="catalog-controls" method="get" action="{% url 'catalog' %}">
-    {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+    {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}{% if collection %}<input type="hidden" name="collection" value="{{ collection }}">{% endif %}
     <div><label for="q">Search products</label><input id="q" name="q" type="search" value="{{ query }}" placeholder="Name or keyword" maxlength="100"></div>
     <div><label for="sort">Sort by</label><select id="sort" name="sort"><option value="new" {% if sort == 'new' %}selected{% endif %}>Newest</option><option value="price-asc" {% if sort == 'price-asc' %}selected{% endif %}>Price: low to high</option><option value="price-desc" {% if sort == 'price-desc' %}selected{% endif %}>Price: high to low</option></select></div>
     <button class="btn" type="submit">Apply</button>

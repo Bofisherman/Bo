@@ -20,7 +20,7 @@ class ShopTests(TestCase):
         self.assertRedirects(self.add(2), "/bag/")
         self.assertContains(self.client.get("/bag/"), "15.80")
         self.client.post(reverse("update", args=[self.variant.pk]), {"quantity":0})
-        self.assertContains(self.client.get("/bag/"), "Your bag is empty")
+        self.assertContains(self.client.get("/bag/"), "Your cart is empty")
     def test_reject_excess_and_negative(self):
         self.add(4); self.add(-1)
         self.assertEqual(self.client.session.get("cart", {}), {})
@@ -110,7 +110,7 @@ class ShopTests(TestCase):
         self.assertContains(self.client.get("/shop/"), "Sold out")
         response = self.client.get("/shop/shad/")
         self.assertContains(response, "Sold out")
-        self.assertNotContains(response, "Add to bag")
+        self.assertNotContains(response, "Add to cart")
 
     def test_uploaded_product_photo_preferred(self):
         from io import BytesIO
@@ -131,7 +131,7 @@ class ShopTests(TestCase):
     def test_home_editorial_assets(self):
         from django.contrib.staticfiles import finders
         response = self.client.get("/")
-        for filename in ("ocean-hero.webp", "last-light.jpg", "bank-side.jpg"):
+        for filename in ("ocean-hero.webp", "open-water.jpg", "bank-side.jpg"):
             relative = f"shop/photography/{filename}"
             self.assertTrue(finders.find(relative))
             self.assertContains(response, relative)

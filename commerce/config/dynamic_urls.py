@@ -23,8 +23,13 @@ def cloud_photo(request, name):
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", views.home, name="home"),
+    path("story-cover/", views.story_cover, name="story_cover"),
     path("shop/", views.catalog, name="catalog"),
     path("shop/<slug:slug>/", views.detail, name="detail"),
+    path("bag/", views.cart, name="cart"),
+    path("bag/add/", views.add, name="add"),
+    path("bag/<int:pk>/", views.update, name="update"),
+    path("checkout/", views.preview_checkout, name="checkout"),
     path("media/<path:name>", cloud_photo, name="cloud_photo"),
     path("healthz/", lambda request: HttpResponse("ok", content_type="text/plain")),
     path("robots.txt", lambda request: HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain")),

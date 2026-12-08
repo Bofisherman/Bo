@@ -6,15 +6,30 @@ from django.contrib import messages
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_safe
 from django.views.decorators.csrf import csrf_exempt
-from .models import Variant, Order
+from .models import Variant, Order, StoryCover
 from .catalog import get_catalog, SORT_ORDERS
 from .forms import CheckoutForm
 from .services import cart_lines, totals, reserve_order, settle_order, CartError
 
 def home(request):
-    return render(request, "shop/home.html", {"products": get_catalog().list_products(limit=3)})
+    provider = get_catalog()
+    return render(request, "shop/home.html", {
+        "story_cover_available": not getattr(settings, "BOZ_BRAND_PREVIEW", False) and StoryCover.objects.exists(),
+        "products": provider.list_products(limit=4),
+        "categories": provider.categories,
+        "bestsellers": provider.list_products(collection="bestsellers", limit=4),
+        "sale_products": provider.list_products(collection="sale", limit=4),
+    })
+
+
+@require_safe
+def story_cover(request):
+    cover = get_object_or_404(StoryCover, pk=1)
+    response = HttpResponse(bytes(cover.data), content_type="image/webp")
+    response["Cache-Control"] = "no-cache"
+    return response
 
 
 def catalog(request):
@@ -26,10 +41,15 @@ def catalog(request):
     sort = request.GET.get("sort", "new")
     if sort not in SORT_ORDERS:
         sort = "new"
-    products = provider.list_products(category=category, query=query, sort=sort)
+    collection = request.GET.get("collection", "")
+    if collection not in {"bestsellers", "sale"}:
+        collection = ""
+    if getattr(settings, "BOZ_BRAND_PREVIEW", False):
+        collection = ""
+    products = provider.list_products(category=category, query=query, sort=sort, collection=collection)
     return render(request, "shop/catalog.html", {
         "products": products, "category": category, "categories": provider.categories,
-        "query": query, "sort": sort,
+        "query": query, "sort": sort, "collection": collection,
     })
 
 
@@ -46,6 +66,10 @@ def detail(request, slug):
 def cart(request):
     lines = cart_lines(request.session.get("cart", {}))
     subtotal, shipping, total = totals(lines)
+    # Remove unavailable products from the browsing bag; never reserve or decrement stock.
+    current = {str(line["variant"].pk): line["quantity"] for line in lines}
+    if current != request.session.get("cart", {}):
+        request.session["cart"] = current
     return render(request, "shop/cart.html", locals())
 
 @require_POST
@@ -83,7 +107,20 @@ def update(request, pk):
     request.session["checkout_token"] = str(uuid.uuid4())
     return redirect("cart")
 
+@require_safe
+def preview_checkout(request):
+    lines = cart_lines(request.session.get("cart", {}))
+    if not lines:
+        return redirect("cart")
+    subtotal, shipping, total = totals(lines)
+    return render(request, "shop/preview_checkout.html", {
+        "lines": lines, "subtotal": subtotal, "shipping": shipping, "total": total,
+    })
+
+
 def checkout(request):
+    if getattr(settings, "BOZ_DYNAMIC_PREVIEW", False):
+        return preview_checkout(request)
     bag = request.session.get("cart", {})
     if not bag: return redirect("cart")
     lines = cart_lines(bag)

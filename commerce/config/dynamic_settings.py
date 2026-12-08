@@ -1,4 +1,4 @@
-"""Public dynamic development catalog; no customer registration or commerce routes."""
+"""Public dynamic development shop; cart only, no customer registration or payments."""
 import os
 os.environ["DJANGO_DEBUG"] = "0"
 from .settings import *  # noqa: F403,E402
@@ -13,7 +13,7 @@ if host and host not in ALLOWED_HOSTS:
 if host:
     CSRF_TRUSTED_ORIGINS.append("https://" + host)
 ROOT_URLCONF = "config.dynamic_urls"
-BOZ_BRAND_PREVIEW = True
+BOZ_BRAND_PREVIEW = False
 BOZ_DYNAMIC_PREVIEW = True
 SHOP_DEMO_PAYMENTS = False
 SHOP_REGISTRATION_ENABLED = False

@@ -193,3 +193,58 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .hero-ocean.motion-ready .hero-art { animation: none; transform: none; }
   .ocean-motion { display: none; }
 }
+
+/* The BOZ store preview — functional browsing, cart, and curated collections. */
+.main-nav { gap: clamp(12px,1.8vw,27px); flex-wrap: wrap; }
+.site-header .sale-nav { color: #e6ed96; }
+.shop-category-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:34px 0 56px; }
+.shop-category-grid a { min-height:112px; display:grid; gap:9px; position:relative; background:#e9ece3; border:1px solid #dfe4d8; padding:16px; text-decoration:none; border-radius:3px; }
+.shop-category-grid a:hover { background:#dfe6d7; }
+.shop-category-grid small { font-family:var(--technical); color:#506052; letter-spacing:.12em; }
+.shop-category-grid span { font-size:clamp(.97rem,1.5vw,1.25rem); font-weight:650; padding-right:18px; }
+.shop-category-grid b { position:absolute; right:12px; bottom:14px; font-size:1.1rem; }
+.collection-heading { margin-top:60px; }
+.collection-heading h3 { margin:6px 0; font-size:clamp(1.7rem,3vw,2.4rem); }
+.collection-empty { grid-column:1/-1; color:var(--muted); padding:22px; background:#eeefe9; }
+.collection-tabs { display:flex; flex-wrap:wrap; gap:22px; border-bottom:1px solid var(--line); margin:24px 0; }
+.collection-tabs a { padding:10px 0; font-weight:600; color:var(--muted); }
+.collection-tabs a[aria-current="page"] { color:var(--ink); border-bottom:2px solid var(--ink); }
+.product-price strong { font-size:.96rem; font-weight:650; color:var(--ink); }
+.product-price del,.detail-price del,.cart-info del { color:var(--muted); font-weight:400; margin-left:6px; }
+.stock-tag.sale-tag { background:#a43b25; color:white; }
+.detail-price { font-size:1.12rem; margin-block:20px; }
+.detail-price strong { font-size:1.65rem; }
+.real-product-image { aspect-ratio:1; }
+.real-product-image img { object-fit:contain; height:100%; width:100%; }
+.cart-page { min-height:62vh; }
+.cart-page .page-title { margin-bottom:30px; }
+.cart-items { min-width:0; }
+.cart-row { display:grid; grid-template-columns:100px minmax(0,1fr) auto; gap:16px; padding:16px 0; border-bottom:1px solid var(--line); align-items:start; }
+.cart-photo { background:#e9ece3; aspect-ratio:1; display:block; overflow:hidden; }
+.cart-photo img { width:100%; height:100%; object-fit:contain; }
+.cart-info h3 { margin:0 0 5px; font-size:1.02rem; }
+.cart-info p { margin:0 0 4px; font-size:.86rem; color:var(--muted); }
+.cart-info form { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin:9px 0; }
+.cart-info input[type=number] { width:64px; min-width:0; padding:8px; }
+.cart-info button { padding:8px 10px; font-size:.78rem; }
+.cart-info .remove-item { padding:0; border:0; background:none; color:var(--muted); text-decoration:underline; cursor:pointer; }
+.cart-total { white-space:nowrap; }
+.cart-items > .text-link { display:inline-block; margin-top:22px; }
+.cart-summary { border-radius:4px; }
+.summary-total { border-top:1px solid var(--line); padding-top:16px; font-size:1.1rem; font-weight:650; }
+.cart-summary button[disabled] { opacity:.5; cursor:not-allowed; }
+.cart-empty,.checkout-preview { background:#e9ece3; padding:clamp(24px,5vw,50px); }
+.checkout-preview h2,.cart-empty h2 { font-size:clamp(1.6rem,3vw,2.5rem); margin:10px 0; }
+.checkout-preview p { max-width:55ch; }
+.story-boz { grid-template-columns:1.15fr 1fr; }
+.story-boz img { object-fit:cover; object-position:48% 50%; filter:contrast(1.05) saturate(.88); }
+.story-values { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:30px; padding-block:56px; border-bottom:1px solid var(--line); }
+.story-values h3 { font-weight:650; font-size:1.3rem; margin:10px 0; }
+.story-values p { color:var(--muted); margin:0; }
+@media(max-width:900px) { .main-nav { gap:14px; } .shop-category-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:620px) { .shop-category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:36px; } .shop-category-grid a { min-height:98px; padding:12px; } .main-nav { gap:10px 14px; } .cart-row { grid-template-columns:68px minmax(0,1fr); gap:12px; } .cart-total { grid-column:2; } .story-boz,.story-values { grid-template-columns:1fr; } .story-boz img { height:270px; } .story-values { gap:26px; } }
+/* Preserve the real riverbank photograph as a wide editorial cover. */
+.story.story-boz { grid-template-columns:1fr; }
+.story-boz img { height:auto; min-height:0; max-height:700px; aspect-ratio:16/9; object-fit:cover; object-position:50% 43%; filter:contrast(1.035) saturate(.94); }
+.story-boz .story-copy { max-width:1100px; width:100%; margin-inline:auto; padding-block:clamp(35px,5vw,75px); }
+.story-boz .story-copy p { max-width:75ch; }
