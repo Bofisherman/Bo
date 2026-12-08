@@ -1,0 +1,28 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="studio-publish">
+  <p class="studio-eyebrow">BOZ / WEBSITE RELEASE</p>
+  <h2>Choose your public collection.</h2>
+  <p>Only checked products will appear on bofisherman.com after the next deployment. Unchecked products stay in Studio. Photos and descriptions become public on GitHub; only publish content you own or can use.</p>
+  <form method="post" id="studio-publish-form">{% csrf_token %}
+    <div class="studio-release-list">
+      {% for product in products %}
+      <label class="studio-release-item">
+        <input type="checkbox" name="products" value="{{ product.pk }}" {% if product.pk|stringformat:"s" in chosen %}checked{% endif %} {% if not product.active or not product.variant_total %}disabled{% endif %}>
+        {% if product.photo %}<img class="studio-thumbnail" src="{{ product.photo.url }}" alt="">{% endif %}
+        <span><strong>{{ product.name }}</strong><small>{{ product.get_category_display }} · {{ product.variant_total }} active variant{{ product.variant_total|pluralize }}{% if not product.active %} · Inactive{% endif %}</small></span>
+      </label>
+      {% empty %}<p>No products yet.</p>{% endfor %}
+    </div>
+    <label class="studio-confirm"><input type="checkbox" name="confirm" value="yes" required> I confirm this selection replaces the public collection.</label>
+    <div class="studio-release-actions"><button type="submit" class="default">Publish to website</button><a href="{% url 'admin:shop_product_changelist' %}">Cancel</a></div>
+    <p id="studio-release-status" role="status" hidden>Publishing… please keep this page open.</p>
+  </form>
+</div>
+<script>
+document.getElementById("studio-publish-form").addEventListener("submit", function () {
+  this.querySelector("button[type=submit]").disabled = true;
+  document.getElementById("studio-release-status").hidden = false;
+});
+</script>
+{% endblock %}

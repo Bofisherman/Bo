@@ -1,13 +1,10 @@
 {% extends "admin/change_list.html" %}
 {% block content %}
-{% if request.user.is_superuser %}
-<div class="help" style="margin-bottom: 1rem">
-  <strong>Website release</strong><br>
-  Select all products you want on the public website, then choose
-  “Prepare website release (replace public collection)” in Actions.
-  This prepares a local snapshot only. Unselected products will not appear in the next release.
-  Review, commit and push <code>published_catalog.json</code> to publish. No database or private records are included.
-</div>
+{% if can_publish %}
+<section class="studio-release-banner">
+  <div><strong>Website release</strong><p>Save your products in Studio, then publish the collection to bofisherman.com.</p></div>
+  <a class="studio-publish-button" href="{% url 'admin:shop_product_publish' %}">Publish to website ↗</a>
+</section>
 {% endif %}
 {{ block.super }}
 {% endblock %}

@@ -82,3 +82,62 @@ class PublicationTests(TestCase):
         self.client.force_login(staff)
         response = self.client.get(reverse("admin:shop_product_changelist"))
         self.assertNotContains(response, "Prepare website release")
+
+    @override_settings(DEBUG=True)
+    def test_publish_page_requires_confirmation_and_local_superuser(self):
+        self.client.force_login(self.user)
+        url = reverse("admin:shop_product_publish")
+        self.assertContains(self.client.get(url), "Publish to website")
+        with patch("shop.admin.publish_catalog", return_value=(1, "a" * 40)) as publish:
+            self.client.post(url, {"products": [self.product.pk]})
+            publish.assert_not_called()
+            response = self.client.post(url, {"products": [self.product.pk], "confirm": "yes"})
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(list(publish.call_args.args[0]), [self.product])
+            self.assertEqual(self.client.post(url, {"products": [self.product.pk], "confirm": "yes"},
+                                              REMOTE_ADDR="192.0.2.1").status_code, 403)
+        staff = get_user_model().objects.create_user("another-staff", is_staff=True)
+        self.client.force_login(staff)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    @override_settings(DEBUG=True)
+    def test_real_git_release_only_pushes_snapshot_and_rejects_unrelated_commits(self):
+        import subprocess
+        from .git_publish import publish_catalog, PublishError, BRANCH, CATALOG
+
+        def run(path, *args):
+            return subprocess.check_output(["git", *args], cwd=path, text=True,
+                                           stderr=subprocess.STDOUT).strip()
+
+        with TemporaryDirectory() as temp:
+            parent = Path(temp)
+            remote = parent / "remote.git"
+            root = parent / "repo"
+            root.mkdir()
+            (root / "commerce").mkdir()
+            run(parent, "init", "--bare", str(remote))
+            run(root, "init", "-b", BRANCH)
+            run(root, "config", "user.email", "test@example.invalid")
+            run(root, "config", "user.name", "BOZ test")
+            (root / "code.txt").write_text("Original")
+            run(root, "add", "code.txt")
+            run(root, "commit", "-m", "Initial")
+            run(root, "remote", "add", "origin", str(remote))
+            run(root, "push", "origin", BRANCH)
+            with override_settings(BASE_DIR=root / "commerce"), patch(
+                    "shop.git_publish.REMOTES", {str(remote).lower().removesuffix(".git")}):
+                selected = Product.objects.filter(pk=self.product.pk)
+                count, sha = publish_catalog(selected)
+                self.assertEqual(count, 1)
+                self.assertEqual(run(root, "rev-parse", "HEAD"), sha)
+                self.assertEqual(run(remote, "rev-parse", BRANCH), sha)
+                self.assertEqual(run(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha), CATALOG)
+                self.assertEqual(publish_catalog(selected), (1, sha))
+                (root / "code.txt").write_text("Unrelated change")
+                run(root, "add", "code.txt")
+                with self.assertRaises(PublishError):
+                    publish_catalog(selected)
+                run(root, "commit", "-m", "Unrelated")
+                with self.assertRaises(PublishError):
+                    publish_catalog(selected)
+                self.assertEqual(run(remote, "rev-parse", BRANCH), sha)

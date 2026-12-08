@@ -12,6 +12,11 @@ from django.db.models import Count, Q
 from django.utils.html import format_html
 from .models import Product, Variant, Order, OrderItem
 from .publication import prepare_catalog
+from .git_publish import publish_catalog, PublishError
+from django.template.response import TemplateResponse
+from django.urls import path, reverse
+from django.shortcuts import redirect
+from django.core.exceptions import PermissionDenied
 
 class VariantInline(admin.TabularInline):
     model = Variant
@@ -127,6 +132,48 @@ class ProductAdmin(admin.ModelAdmin):
             return JsonResponse({"errors": errors or ["Check the form and try again."]}, status=400)
         return JsonResponse({"error": "Save could not be completed. Check the product list before retrying."},
                             status=400)
+
+    def can_publish(self, request):
+        return (settings.DEBUG and request.user.is_superuser and
+                request.META.get("REMOTE_ADDR") in {"127.0.0.1", "::1"})
+
+    def changelist_view(self, request, extra_context=None):
+        return super().changelist_view(request, extra_context={
+            **(extra_context or {}), "can_publish": self.can_publish(request)})
+
+    def get_urls(self):
+        return [path("publish/", self.admin_site.admin_view(self.publish_view),
+                     name="shop_product_publish")] + super().get_urls()
+
+    def publish_view(self, request):
+        if not self.can_publish(request):
+            raise PermissionDenied
+        products = Product.objects.annotate(
+            variant_total=Count("variants", filter=Q(variants__active=True))
+        ).order_by("name")
+        if request.method == "POST":
+            if request.POST.get("confirm") != "yes":
+                self.message_user(request, "Confirm that this replaces the public collection.", messages.ERROR)
+            else:
+                ids = request.POST.getlist("products")
+                selected = products.filter(pk__in=ids) if all(i.isascii() and i.isdigit() and len(i) <= 18 for i in ids) else products.none()
+                if not ids or selected.count() != len(set(ids)):
+                    self.message_user(request, "Select at least one valid product.", messages.ERROR)
+                else:
+                    try:
+                        count, sha = publish_catalog(selected)
+                    except (PublishError, ValueError, OSError) as exc:
+                        self.message_user(request, str(exc), messages.ERROR)
+                    else:
+                        self.message_user(request, f"Published {count} product(s) to GitHub ({sha[:8]}). "
+                                          "Render will update the website after its build succeeds.", messages.SUCCESS)
+                        return redirect(reverse("admin:shop_product_changelist"))
+        return TemplateResponse(request, "admin/shop/product/publish.html", {
+            **self.admin_site.each_context(request), "title": "Publish collection",
+            "opts": self.model._meta, "products": products,
+            "chosen": request.POST.getlist("products") if request.method == "POST" else
+                      [str(p.pk) for p in products if p.active and p.variant_total],
+        })
 
     change_list_template = "admin/shop/product/change_list.html"
     actions = ["prepare_website_release"]
