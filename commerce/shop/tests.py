@@ -363,52 +363,79 @@ class StudioAdminTests(TestCase):
         self.client.force_login(customer)
         self.assertRedirects(self.client.get("/admin/"), "/admin/login/?next=/admin/")
 
-    def test_product_save_and_photo_upload_with_csrf(self):
+    def test_one_step_product_photo_and_variant_save(self):
+        import json
         import re
         from io import BytesIO
         from tempfile import TemporaryDirectory
-        from urllib.parse import urlencode
         from PIL import Image
 
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.admin)
-        add = client.get("/admin/shop/product/add/")
+        url = reverse("admin:shop_product_add")
+        add = client.get(url)
+        self.assertContains(add, "studio-photo.js")
+        self.assertNotContains(add, "Upload photo separately")
         token = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"',
                           add.content.decode()).group(1)
         fields = {"csrfmiddlewaretoken": token, "name": "Photo test", "slug": "photo-test",
                   "category": "hard", "description": "Test", "active": "on",
-                  "variants-TOTAL_FORMS": "0", "variants-INITIAL_FORMS": "0",
+                  "variants-TOTAL_FORMS": "1", "variants-INITIAL_FORMS": "0",
                   "variants-MIN_NUM_FORMS": "0", "variants-MAX_NUM_FORMS": "1000",
-                  "_save": "Save"}
-        response = client.post("/admin/shop/product/add/", urlencode(fields),
-                               content_type="application/x-www-form-urlencoded")
-        self.assertEqual(response.status_code, 302)
-        product = Product.objects.get(slug="photo-test")
-        change = client.get(f"/admin/shop/product/{product.pk}/change/")
-        self.assertContains(change, "Upload photo separately")
-        url = reverse("admin:shop_product_upload_photo", args=[product.pk])
+                  "variants-0-sku": "ONE-STEP", "variants-0-colour": "Blue",
+                  "variants-0-size": "7 cm", "variants-0-price": "5.00",
+                  "variants-0-stock": "3", "variants-0-active": "on", "_save": "Save"}
         buffer = BytesIO()
         Image.new("RGB", (12, 12)).save(buffer, format="PNG")
         data = buffer.getvalue()
+
+        def envelope(values, image=data, filename="photo.png"):
+            header = json.dumps({"fields": list(values.items()), "filename": filename}).encode()
+            return len(header).to_bytes(4, "big") + header + image
+
+        def save(path, values, image=data, csrf=token, filename="photo.png"):
+            kwargs = {"HTTP_X_CSRFTOKEN": csrf} if csrf else {}
+            return client.post(path, envelope(values, image, filename),
+                               content_type="application/octet-stream", **kwargs)
+
         with TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
-            self.assertEqual(client.post(url, data, content_type="application/octet-stream").status_code, 403)
-            self.assertEqual(client.post(url, b"not an image", content_type="application/octet-stream",
-                                         HTTP_X_CSRFTOKEN=token).status_code, 400)
-            self.assertEqual(client.get(url).status_code, 405)
-            response = client.post(url, data, content_type="application/octet-stream",
-                                   HTTP_X_CSRFTOKEN=token)
-            self.assertEqual(response.status_code, 200)
-            product.refresh_from_db()
+            self.assertEqual(save(url, fields, csrf=None).status_code, 403)
+            self.assertEqual(save(url, fields, b"not an image").status_code, 400)
+            self.assertEqual(save(url, fields, filename="..").status_code, 400)
+            invalid = save(url, {**fields, "variants-0-price": "bad"})
+            self.assertEqual(invalid.status_code, 400)
+            self.assertTrue(invalid.json()["errors"])
+            self.assertFalse(Product.objects.filter(slug="photo-test").exists())
+            self.assertEqual(list(__import__("pathlib").Path(directory).iterdir()), [])
+            response = save(url, fields)
+            self.assertEqual(response.status_code, 200, response.content)
+            self.assertEqual(response.json()["redirect"], reverse("admin:shop_product_changelist"))
+            product = Product.objects.get(slug="photo-test")
+            variant = product.variants.get(sku="ONE-STEP")
+            self.assertEqual(variant.stock, 3)
             self.assertTrue(product.photo.name.endswith(".png"))
             self.assertEqual(product.photo.read(), data)
             product.photo.close()
-            # A staff account without change permission must not upload.
+            change_url = reverse("admin:shop_product_change", args=[product.pk])
+            self.assertContains(client.get(reverse("admin:shop_product_changelist")), change_url)
+            updated = {**fields, "name": "Updated photo test", "variants-INITIAL_FORMS": "1",
+                       "variants-0-id": str(variant.pk), "variants-0-product": str(product.pk),
+                       "variants-0-stock": "9"}
+            updated.pop("_save")
+            updated["_continue"] = "Save and continue editing"
+            response = save(change_url, updated, filename="replacement.png")
+            self.assertEqual(response.status_code, 200, response.content)
+            self.assertEqual(response.json()["redirect"], change_url)
+            product.refresh_from_db()
+            variant.refresh_from_db()
+            self.assertEqual(product.name, "Updated photo test")
+            self.assertIn("replacement", product.photo.name)
+            self.assertEqual(variant.stock, 9)
+            self.assertEqual(product.variants.count(), 1)
             staff = self.User.objects.create_user("read-only", password="Test-pass-123!", is_staff=True)
             other = Client(enforce_csrf_checks=True)
             other.force_login(staff)
-            other.get("/admin/login/")
-            # Use a correctly scoped CSRF cookie + header; permission is still required.
-            if "csrftoken" not in other.cookies:
-                other.get("/admin/")
-            self.assertEqual(other.post(url, data, content_type="application/octet-stream",
+            other.get("/admin/")
+            self.assertEqual(other.post(change_url, envelope(updated),
+                                        content_type="application/octet-stream",
                                         HTTP_X_CSRFTOKEN=other.cookies["csrftoken"].value).status_code, 403)

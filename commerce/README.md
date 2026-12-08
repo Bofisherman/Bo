@@ -214,12 +214,13 @@ server publicly or upload customer details. If Shopify is selected for launch,
 Shopify Admin will become the operational source of truth for commercial orders,
 inventory and catalog data; the local BOZ Studio is for development.
 
-### Photo upload compatibility
+### Save product and photo together
 
-If saving a product with an attached image returns "CSRF token missing", create
-the product without a file first, reopen it in Studio, choose a photo, and click
-**Upload photo separately**. This alternate action saves only the image using
-a bounded binary request (JPG, PNG or WebP, up to 10 MB), retaining staff/change
-permission checks and Django's CSRF validation. Ordinary native form submission
-remains available. Other unsaved fields still require Save; the separate upload
-does not save them. Check the actual browser if the upload still fails.
+Open Add product (or click a product name), fill in product information, choose
+a JPG, PNG or WebP photo up to 10 MB, add variants as needed, and click Save once.
+The product, image reference and variants use the usual Django admin validation
+and database transaction. The photo is sent with the form in a single bounded
+binary request to avoid the observed browser multipart CSRF failure. Django
+still checks the staff permissions and CSRF token. Validation errors leave the
+form in place; check the product list before retrying an unconfirmed network
+request. The native form remains available without JavaScript.

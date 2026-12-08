@@ -1,10 +1,13 @@
+import json
 from django import forms
+from django.conf import settings
 from django.contrib import admin, messages
-from django.core.exceptions import ValidationError
-from django.core.files.uploadedfile import SimpleUploadedFile
-from django.http import JsonResponse
-from django.urls import path, reverse
-from django.views.decorators.http import require_POST
+from django.core.exceptions import SuspiciousFileOperation
+from django.core.files.uploadedfile import SimpleUploadedFile, UploadedFile
+from django.http import JsonResponse, QueryDict
+from django.utils.datastructures import MultiValueDict
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_protect
 from django.db.models import Count, Q
 from django.utils.html import format_html
 from .models import Product, Variant, Order, OrderItem
@@ -13,55 +16,119 @@ class VariantInline(admin.TabularInline):
     model = Variant
     extra = 0
 
+MAX_PHOTO_BYTES = 10 * 1024 * 1024
+MAX_FORM_BYTES = 128 * 1024
+
+
+class ProductAdminForm(forms.ModelForm):
+    class Meta:
+        model = Product
+        fields = "__all__"
+        help_texts = {"photo": "Choose a JPG, PNG or WebP image (up to 10 MB). The image is saved with the product when you click Save."}
+
+    def clean_photo(self):
+        photo = self.cleaned_data["photo"]
+        if isinstance(photo, UploadedFile):
+            if photo.size > MAX_PHOTO_BYTES:
+                raise forms.ValidationError("Choose an image under 10 MB.")
+            if getattr(getattr(photo, "image", None), "format", None) not in {
+                "JPEG", "PNG", "WEBP"
+            }:
+                raise forms.ValidationError("Choose a valid JPG, PNG or WebP.")
+        return photo
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     change_form_template = "admin/shop/product/change_form.html"
-    MAX_PHOTO_BYTES = 10 * 1024 * 1024
+    form = ProductAdminForm
 
-    def get_urls(self):
-        return [
-            path("<path:object_id>/upload-photo/", self.admin_site.admin_view(
-                require_POST(self.upload_photo)), name="shop_product_upload_photo")
-        ] + super().get_urls()
+    @method_decorator(csrf_protect)
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        """One-step binary save, using the standard Django admin form and inlines.
 
-    def upload_photo(self, request, object_id):
-        """Alternative raw-byte upload: no multipart dependency; CSRF header required."""
-        product = self.get_object(request, object_id)
-        if product is None:
-            return JsonResponse({"error": "Product not found."}, status=404)
-        if not self.has_change_permission(request, product):
+        The browser sends a bounded JSON form header followed by image bytes.
+        Django's normal header/cookie CSRF check, admin permissions, validation,
+        transactions, messages and redirect behavior remain in force.
+        """
+        if request.method != "POST" or request.content_type != "application/octet-stream":
+            return super().changeform_view(request, object_id, form_url, extra_context)
+
+        if object_id is None:
+            allowed = self.has_add_permission(request)
+        else:
+            obj = self.get_object(request, object_id)
+            if obj is None:
+                return JsonResponse({"error": "Product not found."}, status=404)
+            allowed = self.has_change_permission(request, obj)
+        if not allowed:
             return JsonResponse({"error": "Permission denied."}, status=403)
-        if request.content_type != "application/octet-stream":
-            return JsonResponse({"error": "Expected a binary image upload."}, status=415)
+
         try:
             length = int(request.META.get("CONTENT_LENGTH") or 0)
-        except ValueError:
-            return JsonResponse({"error": "Invalid upload length."}, status=400)
-        if length < 0 or length > self.MAX_PHOTO_BYTES:
-            return JsonResponse({"error": "Image exceeds 10 MB."}, status=413)
-        try:
-            data = request.read(self.MAX_PHOTO_BYTES + 1)
-        except OSError:
-            return JsonResponse({"error": "Upload interrupted. Please retry."}, status=400)
-        if len(data) > self.MAX_PHOTO_BYTES:
-            return JsonResponse({"error": "Image exceeds 10 MB."}, status=413)
-        if not data:
-            return JsonResponse({"error": "No image received."}, status=400)
-        try:
-            image = forms.ImageField().clean(SimpleUploadedFile("photo.png", data))
-        except ValidationError:
-            return JsonResponse({"error": "Choose a valid JPG, PNG or WebP image."}, status=400)
-        extensions = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
-        extension = extensions.get(image.image.format)
-        if extension is None:
-            return JsonResponse({"error": "Choose a JPG, PNG or WebP image."}, status=400)
-        image.seek(0)
-        product.photo.save(f"product-{product.pk}.{extension}", image, save=False)
-        product.save(update_fields=["photo"])
-        self.log_change(request, product, "Product photo uploaded separately.")
-        return JsonResponse({"message": "Photo saved. Reload the page to view the updated preview."})
+            if length < 4 or length > 4 + MAX_FORM_BYTES + MAX_PHOTO_BYTES:
+                return JsonResponse({"error": "Invalid or oversized upload (10 MB maximum)."}, status=413)
+            prefix = request.read(4)
+            header_size = int.from_bytes(prefix, "big")
+            if len(prefix) != 4 or not 0 < header_size <= MAX_FORM_BYTES:
+                raise ValueError
+            header = request.read(header_size)
+            if len(header) != header_size:
+                raise ValueError
+            metadata = json.loads(header.decode("utf-8"))
+            fields = metadata["fields"]
+            filename = metadata["filename"]
+            if (not isinstance(fields, list) or not isinstance(filename, str)
+                or not filename or len(filename) > 255):
+                raise ValueError
+            field_limit = settings.DATA_UPLOAD_MAX_NUMBER_FIELDS or 1000
+            if len(fields) > field_limit:
+                raise ValueError
+            post = QueryDict("", mutable=True)
+            for field in fields:
+                if (not isinstance(field, list) or len(field) != 2
+                    or not all(isinstance(value, str) for value in field)
+                    or len(field[0]) > 256 or field[0] == "photo"):
+                    raise ValueError
+                post.appendlist(*field)
+            if "_popup" in post:
+                raise ValueError
+            expected = length - 4 - header_size
+            if not 0 < expected <= MAX_PHOTO_BYTES:
+                raise ValueError
+            data = request.read(expected + 1)
+            if len(data) != expected:
+                raise ValueError
+            uploaded = SimpleUploadedFile(filename, data)
+        except (ValueError, TypeError, KeyError, OSError, AttributeError, SuspiciousFileOperation):
+            return JsonResponse({"error": "Incomplete or invalid upload. Please choose the photo again."}, status=400)
+
+        # Adapt the binary request to Django's standard form API. This runs
+        # after CSRF and permission checks, not instead of them.
+        request.POST = post
+        request._files = MultiValueDict({
+            "photo": [uploaded]
+        })
+        response = super().changeform_view(request, object_id, form_url, extra_context)
+        if response.status_code in (301, 302, 303):
+            return JsonResponse({"redirect": response["Location"]})
+        context = getattr(response, "context_data", {})
+        if response.status_code == 200 and "adminform" in context:
+            form = context["adminform"].form
+            errors = [f"{form.fields[name].label or name}: {message}" if name in form.fields else str(message)
+                      for name, items in form.errors.items() for message in items]
+            for inline in context.get("inline_admin_formsets", []):
+                formset = inline.formset
+                errors.extend(str(message) for message in formset.non_form_errors())
+                for index, row in enumerate(formset.errors, 1):
+                    for name, items in row.items():
+                        errors.extend(f"Variant {index}, {name}: {message}" for message in items)
+            return JsonResponse({"errors": errors or ["Check the form and try again."]}, status=400)
+        return JsonResponse({"error": "Save could not be completed. Check the product list before retrying."},
+                            status=400)
 
     list_display = ("thumbnail", "name", "category", "variant_count", "active", "created")
+    list_display_links = ("thumbnail", "name")
     list_per_page = 30
     ordering = ("-created",)
     readonly_fields = ("thumbnail", "created")

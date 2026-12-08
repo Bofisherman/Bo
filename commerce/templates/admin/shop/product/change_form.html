@@ -1,17 +1,7 @@
 {% extends "admin/change_form.html" %}
 {% load static %}
-{% block extrahead %}{{ block.super }}<script src="{% static 'shop/studio-photo.js' %}" defer></script>{% endblock %}
+{% block extrahead %}{{ block.super }}<script src="{% static 'shop/studio-photo.js' %}?v=single-save-1" defer></script>{% endblock %}
 {% block after_field_sets %}
 {{ block.super }}
-<div class="module" style="padding: 12px; margin-block: 12px;">
-  {% if original and has_change_permission %}
-    <h2>Separate photo upload</h2>
-    <p>Choose a JPG, PNG or WebP (up to 10 MB) in the Photo field above, then use this button if the normal Save fails. This saves only the photo, not unsaved product changes.</p>
-    <button type="button" id="studio-upload-photo" data-url="{% url 'admin:shop_product_upload_photo' original.pk %}">Upload photo separately</button>
-    <p role="status" id="studio-photo-status" aria-live="polite"></p>
-  {% elif add %}
-    <h2>Photo upload</h2>
-    <p>If saving an image fails, save the product without a photo first. Then reopen it and select Upload photo separately.</p>
-  {% endif %}
-</div>
+<div id="studio-save-feedback" hidden role="status" aria-live="polite"></div>
 {% endblock %}
