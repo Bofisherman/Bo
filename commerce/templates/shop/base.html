@@ -2,12 +2,16 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 {% if brand_preview %}<meta name="robots" content="noindex, nofollow">{% endif %}
 <title>{% block title %}Boz — Born to cast{% endblock %}</title>
-<link rel="stylesheet" href="{% static 'shop/style.css' %}"></head>
+<meta name="theme-color" content="#101819">
+<meta name="description" content="BOZ — Born to cast. An independent fishing brand built around the water.">
+<link rel="icon" type="image/svg+xml" href="{% static 'shop/boz-mark.svg' %}">
+<link rel="stylesheet" href="{% static 'shop/style.css' %}">
+<link rel="stylesheet" href="{% static 'shop/brand.css' %}"></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="notice">{% if brand_preview %}Collection preview · Not available for purchase{% else %}Development store · No real payments{% endif %}</div>
 <header class="site-header">
-  <a class="brand" href="{% url 'home' %}" aria-label="Boz home"><span class="wordmark">BOZ</span><span class="wordmark-sub">BORN TO CAST</span></a>
+  <a class="brand" href="{% url 'home' %}" aria-label="Boz home"><span class="wordmark">BOZ<span class="cast-mark" aria-hidden="true"></span></span><span class="wordmark-sub">BORN TO CAST</span></a>
   <nav class="main-nav" aria-label="Main navigation">
     <a href="{% url 'catalog' %}">Shop</a><a href="{% url 'catalog' %}?category=soft">Softbaits</a><a href="{% url 'catalog' %}?category=hard">Hardbaits</a><a href="{% url 'catalog' %}?category=gear">Gear</a><a href="{% url 'home' %}#story">Our story</a>
   </nav>
@@ -28,7 +32,7 @@
 {% if messages %}<div class="messages">{% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}</div>{% endif %}
 <main id="main">{% block content %}{% endblock %}</main>
 <footer class="site-footer">
-  <div><a class="footer-brand" href="{% url 'home' %}">BOZ</a><p>Born to cast</p></div>
+  <div><a class="footer-brand" href="{% url 'home' %}">BOZ<span class="cast-mark" aria-hidden="true"></span></a><p>Born to cast</p></div>
   <nav aria-label="Footer navigation"><a href="{% url 'catalog' %}">Collection</a><a href="{% url 'home' %}#story">Our story</a>{% if not brand_preview %}<a href="{% url 'cart' %}">Your bag</a><a href="{% url 'account' %}">Account</a>{% endif %}</nav>
   <div class="footer-bottom">{% if brand_preview %}Independent fishing brand in development. All products are concepts; no purchases or customer accounts are available.{% else %}Independent fishing brand in development. Sample products, prices and shipping only.{% endif %}</div>
 </footer>
