@@ -213,3 +213,13 @@ has no admin URL, login endpoint or database. Do not expose the development
 server publicly or upload customer details. If Shopify is selected for launch,
 Shopify Admin will become the operational source of truth for commercial orders,
 inventory and catalog data; the local BOZ Studio is for development.
+
+### Photo upload compatibility
+
+If saving a product with an attached image returns "CSRF token missing", create
+the product without a file first, reopen it in Studio, choose a photo, and click
+**Upload photo separately**. This alternate action saves only the image using
+a bounded binary request (JPG, PNG or WebP, up to 10 MB), retaining staff/change
+permission checks and Django's CSRF validation. Ordinary native form submission
+remains available. Other unsaved fields still require Save; the separate upload
+does not save them. Check the actual browser if the upload still fails.

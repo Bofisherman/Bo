@@ -362,3 +362,53 @@ class StudioAdminTests(TestCase):
         VerifiedEmail.objects.create(user=customer, email_key=customer.email)
         self.client.force_login(customer)
         self.assertRedirects(self.client.get("/admin/"), "/admin/login/?next=/admin/")
+
+    def test_product_save_and_photo_upload_with_csrf(self):
+        import re
+        from io import BytesIO
+        from tempfile import TemporaryDirectory
+        from urllib.parse import urlencode
+        from PIL import Image
+
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.admin)
+        add = client.get("/admin/shop/product/add/")
+        token = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"',
+                          add.content.decode()).group(1)
+        fields = {"csrfmiddlewaretoken": token, "name": "Photo test", "slug": "photo-test",
+                  "category": "hard", "description": "Test", "active": "on",
+                  "variants-TOTAL_FORMS": "0", "variants-INITIAL_FORMS": "0",
+                  "variants-MIN_NUM_FORMS": "0", "variants-MAX_NUM_FORMS": "1000",
+                  "_save": "Save"}
+        response = client.post("/admin/shop/product/add/", urlencode(fields),
+                               content_type="application/x-www-form-urlencoded")
+        self.assertEqual(response.status_code, 302)
+        product = Product.objects.get(slug="photo-test")
+        change = client.get(f"/admin/shop/product/{product.pk}/change/")
+        self.assertContains(change, "Upload photo separately")
+        url = reverse("admin:shop_product_upload_photo", args=[product.pk])
+        buffer = BytesIO()
+        Image.new("RGB", (12, 12)).save(buffer, format="PNG")
+        data = buffer.getvalue()
+        with TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
+            self.assertEqual(client.post(url, data, content_type="application/octet-stream").status_code, 403)
+            self.assertEqual(client.post(url, b"not an image", content_type="application/octet-stream",
+                                         HTTP_X_CSRFTOKEN=token).status_code, 400)
+            self.assertEqual(client.get(url).status_code, 405)
+            response = client.post(url, data, content_type="application/octet-stream",
+                                   HTTP_X_CSRFTOKEN=token)
+            self.assertEqual(response.status_code, 200)
+            product.refresh_from_db()
+            self.assertTrue(product.photo.name.endswith(".png"))
+            self.assertEqual(product.photo.read(), data)
+            product.photo.close()
+            # A staff account without change permission must not upload.
+            staff = self.User.objects.create_user("read-only", password="Test-pass-123!", is_staff=True)
+            other = Client(enforce_csrf_checks=True)
+            other.force_login(staff)
+            other.get("/admin/login/")
+            # Use a correctly scoped CSRF cookie + header; permission is still required.
+            if "csrftoken" not in other.cookies:
+                other.get("/admin/")
+            self.assertEqual(other.post(url, data, content_type="application/octet-stream",
+                                        HTTP_X_CSRFTOKEN=other.cookies["csrftoken"].value).status_code, 403)
