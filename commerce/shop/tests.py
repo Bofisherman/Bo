@@ -145,3 +145,64 @@ class ShopTests(TestCase):
         self.assertContains(response, 'id="collection"')
         self.assertContains(self.client.get("/shop/"), "Collection — Boz")
         self.assertContains(self.client.get("/admin/login/"), "Boz / Studio")
+
+    def test_customer_registration_login_logout(self):
+        from django.contrib.auth import get_user_model
+        password = "My-Test-Passphrase-867!"
+        self.assertRedirects(self.client.get("/account/"), "/account/login/?next=/account/")
+        self.assertContains(self.client.get("/account/register/"), "Join BOZ")
+        response = self.client.post("/account/register/", {
+            "username": "angler", "email": "angler@example.invalid",
+            "password1": password, "password2": password,
+        })
+        self.assertRedirects(response, "/account/")
+        user = get_user_model().objects.get(username="angler")
+        self.assertTrue(user.check_password(password))
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+        self.assertContains(self.client.get("/account/"), "Hello, angler")
+        self.assertEqual(self.client.get("/account/logout/").status_code, 405)
+        self.assertRedirects(self.client.post("/account/logout/"), "/")
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertContains(self.client.post("/account/login/", {"username": "angler", "password": "wrong"}), "Please enter a correct username and password")
+        self.assertRedirects(self.client.post("/account/login/", {"username": "angler", "password": password, "next": "https://example.invalid/"}), "/account/")
+        self.assertRedirects(self.client.post("/account/password/", {
+            "old_password": password, "new_password1": "Another-Passphrase-951!", "new_password2": "Another-Passphrase-951!",
+        }), "/account/")
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("Another-Passphrase-951!"))
+
+    def test_registration_validation_and_csrf(self):
+        from django.contrib.auth import get_user_model
+        response = self.client.post("/account/register/", {
+            "username": "angler", "email": "invalid", "password1": "123", "password2": "123",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(get_user_model().objects.filter(username="angler").exists())
+        client = Client(enforce_csrf_checks=True)
+        for url in ("/account/register/", "/account/login/", "/account/logout/"):
+            self.assertEqual(client.post(url, {}).status_code, 403)
+
+    @override_settings(SHOP_DEMO_PAYMENTS=True, STRIPE_SECRET_KEY="", STRIPE_WEBHOOK_SECRET="")
+    def test_account_order_isolation_and_cart_survives_login(self):
+        from django.contrib.auth import get_user_model
+        owner = get_user_model().objects.create_user("owner", email="same@example.invalid", password="Test-password-864!")
+        other = get_user_model().objects.create_user("other", email=owner.email, password="Test-password-864!")
+        self.add()
+        self.client.post("/account/login/", {"username": "owner", "password": "Test-password-864!"})
+        self.assertEqual(self.client.session["cart"], {str(self.variant.pk): 1})
+        self.assertContains(self.client.get("/checkout/"), owner.email)
+        self.client.post("/checkout/", self.address)
+        order = Order.objects.get()
+        self.assertEqual(order.customer, owner)
+        receipt_url = reverse("receipt", args=[order.pk])
+        self.assertContains(self.client.get("/account/"), receipt_url)
+        self.assertEqual(self.client.get(receipt_url).status_code, 200)
+        other_client = Client()
+        other_client.force_login(other)
+        self.assertNotContains(other_client.get("/account/"), receipt_url)
+        self.assertEqual(other_client.get(receipt_url).status_code, 404)
+        self.assertEqual(Client().get(receipt_url).status_code, 404)
+        self.client.post("/account/logout/")
+        self.client.force_login(owner)
+        self.assertEqual(self.client.get(receipt_url).status_code, 200)

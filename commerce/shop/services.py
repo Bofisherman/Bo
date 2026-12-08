@@ -15,7 +15,7 @@ def totals(lines):
     return subtotal, shipping, subtotal + shipping
 
 @transaction.atomic
-def reserve_order(cart, details, method, checkout_token=None):
+def reserve_order(cart, details, method, checkout_token=None, customer=None):
     if not cart:
         raise CartError("Your bag is empty.")
     variants = list(Variant.objects.select_for_update().filter(pk__in=cart, active=True, product__active=True).select_related("product").order_by("pk"))
@@ -30,7 +30,7 @@ def reserve_order(cart, details, method, checkout_token=None):
             raise CartError(f"Not enough stock for {variant.product.name}.")
         lines.append({"variant": variant, "quantity": qty, "total": variant.price * qty})
     subtotal, shipping, total = totals(lines)
-    order = Order.objects.create(**details, **({"checkout_token": checkout_token} if checkout_token else {}), subtotal=subtotal, shipping=shipping, total=total, payment_method=method, status=Order.Status.PAID if method == "demo" else Order.Status.PENDING)
+    order = Order.objects.create(customer=customer, **details, **({"checkout_token": checkout_token} if checkout_token else {}), subtotal=subtotal, shipping=shipping, total=total, payment_method=method, status=Order.Status.PAID if method == "demo" else Order.Status.PENDING)
     OrderItem.objects.bulk_create([OrderItem(order=order, variant=line["variant"], name=str(line["variant"]), sku=line["variant"].sku, unit_price=line["variant"].price, quantity=line["quantity"]) for line in lines])
     return order
 

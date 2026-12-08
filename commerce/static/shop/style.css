@@ -245,3 +245,23 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible { 
   .story-copy { padding: 35px var(--gutter) }
   .section-intro { font-size: .92rem }
 }
+
+/* Customer account */
+.account-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #f6f7f9; font-size: .8rem; font-weight: 500 }
+.account-shell { min-height: 58vh; display: grid; place-items: center; padding: 64px var(--gutter) }
+.account-card { min-width: 0; width: 100%; padding: clamp(22px,4vw,42px); background: white; border: 1px solid var(--line); border-radius: 18px; overflow-wrap: anywhere }
+.account-shell .account-card { max-width: 510px }
+.account-card h1 { letter-spacing: -.055em; font-size: clamp(2rem,5vw,3rem); line-height: 1.1; margin: 12px 0 }
+.account-card h2 { font-size: 1.55rem; margin: 0 0 16px }
+.account-form { display: grid; gap: 18px; margin-top: 26px }
+.account-form p { margin: 0; display: grid; gap: 6px }
+.account-form .helptext { font-size: .79rem; color: var(--muted); font-weight: 400 }
+.account-form ul { margin: 0; padding-left: 18px; font-size: .8rem }
+.account-form .errorlist { color: #a12f24; font-weight: 600 }
+.account-form button { width: 100%; justify-content: center }
+.account-footer { margin-top: 25px; font-size: .9rem }
+.account-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: 20px; align-items: start; margin-top: 30px }
+.account-order { display: flex; justify-content: space-between; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line) }
+.account-order p { margin: 4px 0; font-size: .85rem }
+.account-order > div:last-child { text-align: right }
+@media(max-width: 620px) { .account-layout { grid-template-columns: 1fr } .account-shell { padding: 30px var(--gutter) } .header-actions { gap: 11px } }

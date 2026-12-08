@@ -42,6 +42,9 @@ AUTH_PASSWORD_VALIDATORS = [
         "UserAttributeSimilarityValidator", "MinimumLengthValidator",
         "CommonPasswordValidator", "NumericPasswordValidator")
 ]
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "account"
+LOGOUT_REDIRECT_URL = "home"
 LANGUAGE_CODE = "en-gb"
 TIME_ZONE = "Europe/Berlin"
 USE_I18N = True

@@ -1,47 +1,30 @@
-# Python bytecode
+# Local Python and editor artifacts
 __pycache__/
 *.py[cod]
 *.so
-
-# Environment files
-.env
-*.env
-.env.*
-
-# Virtual environments
+.venv/
 venv/
 env/
 .fisherman/
-lib/
 pyvenv.cfg
-
-# OS/editor files
+.vscode/
+.idea/
 .DS_Store
-*.swp
-.Trashes
-Thumbs.db
-ehthumbs.db
-
-# Flask-related
-instance/
-*.log
-logs/
-*.sqlite3
-*.db
-
-# ML/DL model/data files
-fish_dataset/
-*.npy
-*.pkl
-*.h5
-*.pt
-*.onnx
-
-# Pytest
 .pytest_cache/
 
-# VS Code settings
-.vscode/
+# Secrets, databases, and generated files
+.env
+*.env
+.env.*
+*.sqlite3
+*.db
+*.log
+logs/
+media/
+staticfiles/
 
-# Migrations (if using Alembic or Flask-Migrate)
-migrations/
+# Remnants of the legacy virtual environment, if present locally
+/bin/
+/lib/
+/share/
+/instance/

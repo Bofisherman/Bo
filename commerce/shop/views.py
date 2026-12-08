@@ -90,7 +90,10 @@ def checkout(request):
     lines = cart_lines(bag)
     subtotal, shipping, total = totals(lines)
     available = bool(settings.STRIPE_SECRET_KEY and settings.STRIPE_WEBHOOK_SECRET) or settings.SHOP_DEMO_PAYMENTS
-    form = CheckoutForm(request.POST or None, initial={"country": "DE"})
+    initial = {"country": "DE"}
+    if request.user.is_authenticated:
+        initial.update(email=request.user.email, name=request.user.get_full_name())
+    form = CheckoutForm(request.POST or None, initial=initial)
     token = request.session.get("checkout_token")
     if not token:
         token = str(uuid.uuid4())
@@ -98,7 +101,7 @@ def checkout(request):
     if request.method == "POST" and form.is_valid() and available:
         method = "stripe" if settings.STRIPE_SECRET_KEY and settings.STRIPE_WEBHOOK_SECRET else "demo"
         try:
-            order = reserve_order(bag, form.cleaned_data, method, token)
+            order = reserve_order(bag, form.cleaned_data, method, token, customer=request.user if request.user.is_authenticated else None)
         except IntegrityError:
             messages.error(request, "This checkout was already submitted. Check your existing order.")
             return redirect("cart")
@@ -128,9 +131,13 @@ def checkout(request):
     return render(request, "shop/checkout.html", locals())
 
 def receipt(request, pk):
-    if request.session.get("last_order") != str(pk):
-        return HttpResponse("Order not found", status=404)
     order = get_object_or_404(Order, pk=pk)
+    if order.customer_id is not None:
+        allowed = request.user.is_authenticated and request.user.pk == order.customer_id
+    else:
+        allowed = request.session.get("last_order") == str(pk)
+    if not allowed:
+        return HttpResponse("Order not found", status=404)
     return render(request, "shop/receipt.html", {"order": order})
 
 @csrf_exempt

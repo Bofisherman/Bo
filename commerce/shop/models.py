@@ -1,5 +1,6 @@
 import uuid
 from django.db import models
+from django.conf import settings
 from django.core.validators import MinValueValidator, FileExtensionValidator
 from decimal import Decimal
 
@@ -39,6 +40,7 @@ class Order(models.Model):
         CANCELLED = "cancelled", "Cancelled"
         SHIPPED = "shipped", "Shipped"
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="shop_orders")
     checkout_token = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
     email = models.EmailField()
     name = models.CharField(max_length=120)

@@ -1,6 +1,6 @@
 # Boz 2.0 — development shop
 
-The independent Django application lives in `commerce/`. The legacy Flask course site stays at the repository root. Do not connect the new shop to its database or deploy this branch to the existing live service.
+The independent Django application lives in `commerce/`. The legacy Flask course site remains on the `main` branch and is no longer included in this development branch. Do not connect the new shop to its database or deploy this branch to the existing live service.
 
 ## Run locally (macOS / Linux)
 
@@ -56,7 +56,7 @@ Supply both SHOP_STRIPE_SECRET_KEY (sk_test_...) and SHOP_STRIPE_WEBHOOK_SECRET 
 - Rotate potentially exposed legacy SMTP credentials, revoke exposed SSH key, audit Git history and logs, make a private repository or sanitize history with a coordinated plan. Do not copy legacy credentials to the new service.
 - Confirm real product names, photos, prices, VAT, shipping costs, payment options, stock and packing process. German/EU legal requirements must be reviewed, including privacy, legal notice, withdrawal, product safety and tax handling. 
 - Real payment activation requires separate review, Stripe test end-to-end, refunds/cancellations, invoice and fulfilment workflows, webhook reconciliation, idempotency and concurrency testing on PostgreSQL.
-- Add order notification email, optional customer accounts and order history, backups and restore drill, rate limiting, monitoring, automated deployment pipeline and staging access restriction.
+- Add order notification email, account email verification, password reset, backups and restore drill, rate limiting, monitoring, automated deployment pipeline and staging access restriction.
 - No user migration performed. No changes deployed to the existing domain.
 
 ## Brand preview / photography
@@ -72,3 +72,12 @@ WebP under Photo; it takes precedence over Image URL. Files are stored locally
 in `commerce/media/` (not tracked by Git). Use only photos you own or have
 permission to use. Before staging/production, configure durable media storage
 and media serving; Django only serves uploaded files in DEBUG mode.
+
+## BOZ customer accounts
+The new Django shop has its own login, registration, password change, POST logout,
+customer dashboard and account-linked order history. Guest checkout remains
+available. Only the authenticated order owner can open an account order receipt;
+guest receipts retain the existing session-only access rule. No old Flask
+accounts or passwords were imported. Email verification, password reset,
+Google/Apple sign-in and login rate limiting are not configured yet; address
+these before public account registration. Use fictitious data locally.

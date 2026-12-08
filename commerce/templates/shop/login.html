@@ -1,0 +1,12 @@
+{% extends "shop/base.html" %}
+{% block title %}Sign in — Boz{% endblock %}
+{% block content %}
+<section class="account-shell"><div class="account-card">
+  <span class="eyebrow">BOZ / ACCOUNT</span><h1>Welcome back.</h1><p class="muted">Sign in to view your orders and continue your next cast.</p>
+  <form method="post" class="account-form">{% csrf_token %}{{ form.as_p }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button class="btn" type="submit">Sign in</button>
+  </form>
+  <p class="account-footer">New to BOZ? <a class="text-link" href="{% url 'register' %}">Create an account ↗</a></p>
+</div></section>
+{% endblock %}
