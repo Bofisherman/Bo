@@ -131,10 +131,20 @@ class ShopTests(TestCase):
     def test_home_editorial_assets(self):
         from django.contrib.staticfiles import finders
         response = self.client.get("/")
-        for filename in ("open-water.jpg", "last-light.jpg", "bank-side.jpg"):
+        for filename in ("ocean-hero.webp", "last-light.jpg", "bank-side.jpg"):
             relative = f"shop/photography/{filename}"
             self.assertTrue(finders.find(relative))
             self.assertContains(response, relative)
+
+    def test_ocean_hero_motion_is_optional(self):
+        from django.contrib.staticfiles import finders
+        response = self.client.get("/")
+        self.assertContains(response, 'class="hero hero-ocean"')
+        self.assertContains(response, 'class="ocean-wordmark"')
+        self.assertContains(response, 'href="#collection"')
+        self.assertContains(response, 'type="button" hidden aria-pressed="false"')
+        self.assertContains(response, "shop/ocean-motion.js")
+        self.assertTrue(finders.find("shop/ocean-motion.js"))
 
     def test_brand_identity(self):
         response = self.client.get("/")

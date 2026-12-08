@@ -1,14 +1,17 @@
 {% extends "shop/base.html" %}{% load static %}{% block content %}
-<section class="hero">
-  <img class="hero-art" src="{% static 'shop/photography/open-water.jpg' %}" alt="A small fishing boat surrounded by open water" fetchpriority="high">
-  <div class="hero-copy">
-    <span class="hero-kicker">BOZ / INDEPENDENT FISHING</span>
+<section class="hero hero-ocean" aria-label="BOZ — Born to cast">
+  <img class="hero-art" src="{% static 'shop/photography/ocean-hero.webp' %}" alt="" fetchpriority="high" width="1672" height="941">
+  <div class="ocean-identity">
+    <div class="ocean-wordmark" aria-label="BOZ"><span>BOZ</span><span class="cast-mark" aria-hidden="true"></span></div>
     <h1>Born to cast</h1>
-    <p>Made for the moments on the water.</p>
-    <div class="hero-actions"><a class="btn btn-light" href="{% url 'catalog' %}">Explore collection <span aria-hidden="true">↗</span></a><a class="hero-secondary" href="#story">Our story <span aria-hidden="true">↘</span></a></div>
   </div>
-  <div class="hero-caption"><span>01 / OPEN WATER</span><a href="#collection" class="hero-scroll">Discover BOZ <span aria-hidden="true">↓</span></a><span>IN PURSUIT OF THE NEXT CAST</span></div>
+  <div class="ocean-footer">
+    <span class="ocean-edition">01 / OPEN WATER</span>
+    <a href="#collection" class="ocean-discover">Explore collection <span aria-hidden="true">↓</span></a>
+    <button class="ocean-motion" type="button" hidden aria-pressed="false" aria-label="Pause background motion"><span class="motion-icon" aria-hidden="true">Ⅱ</span><span class="motion-label">Pause</span></button>
+  </div>
 </section>
+<script src="{% static 'shop/ocean-motion.js' %}" defer></script>
 <section class="section collection" id="collection">
   <div class="section-head"><div><span class="eyebrow">THE COLLECTION</span><h2>Find your next cast.</h2><p class="section-intro">Explore our first collection in development.</p></div><a class="text-link" href="{% url 'catalog' %}">View all gear ↗</a></div>
   <nav class="category-strip" aria-label="Shop categories">
