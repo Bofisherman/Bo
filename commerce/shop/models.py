@@ -66,3 +66,18 @@ class OrderItem(models.Model):
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     @property
     def total(self): return self.quantity * self.unit_price
+
+
+class VerifiedEmail(models.Model):
+    """An email address is attached to exactly one account after inbox proof."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="verified_email")
+    email_key = models.CharField(max_length=254, unique=True)
+    verified_at = models.DateTimeField(auto_now_add=True)
+
+
+class EmailChallenge(models.Model):
+    """Only a hash of the one-time registration token is persisted."""
+    email_key = models.CharField(max_length=254, unique=True)
+    token_digest = models.CharField(max_length=64, unique=True)
+    sent_at = models.DateTimeField()
+    expires_at = models.DateTimeField()

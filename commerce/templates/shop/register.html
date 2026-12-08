@@ -2,8 +2,9 @@
 {% block title %}Create an account — Boz{% endblock %}
 {% block content %}
 <section class="account-shell"><div class="account-card">
-  <span class="eyebrow">BOZ / ACCOUNT</span><h1>Join BOZ.</h1><p class="muted">Create a development account with fictional contact details.</p>
-  <form method="post" class="account-form">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">Create account</button></form>
+  <span class="eyebrow">BOZ / ACCOUNT · STEP 1 OF 2</span><h1>Join BOZ.</h1>
+  <p class="muted">Enter an email address you own. We will send a secure link before you can create your account.</p>
+  <form method="post" class="account-form">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">Send verification email</button></form>
   <p class="account-footer">Already a member? <a class="text-link" href="{% url 'login' %}">Sign in ↗</a></p>
 </div></section>
 {% endblock %}

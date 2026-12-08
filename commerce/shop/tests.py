@@ -146,24 +146,33 @@ class ShopTests(TestCase):
         self.assertContains(self.client.get("/shop/"), "Collection — Boz")
         self.assertContains(self.client.get("/admin/login/"), "Boz / Studio")
 
+    def _registration_link(self, email):
+        import re
+        from django.core import mail
+        response = self.client.post("/account/register/", {"email": email})
+        self.assertRedirects(response, "/account/check-email/")
+        return re.search(r"/account/verify/[A-Za-z0-9_-]+/", mail.outbox[-1].body).group()
+
     def test_customer_registration_login_logout(self):
         from django.contrib.auth import get_user_model
         password = "My-Test-Passphrase-867!"
         self.assertRedirects(self.client.get("/account/"), "/account/login/?next=/account/")
         self.assertContains(self.client.get("/account/register/"), "Join BOZ")
-        response = self.client.post("/account/register/", {
-            "username": "angler", "email": "angler@example.invalid",
-            "password1": password, "password2": password,
-        })
+        link = self._registration_link("Angler@example.invalid")
+        self.assertFalse(get_user_model().objects.filter(email="angler@example.invalid").exists())
+        self.assertContains(self.client.get(link), "Make it yours")
+        response = self.client.post(link, {"username": "angler", "password1": password, "password2": password})
         self.assertRedirects(response, "/account/")
         user = get_user_model().objects.get(username="angler")
         self.assertTrue(user.check_password(password))
+        self.assertEqual(user.verified_email.email_key, "angler@example.invalid")
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)
         self.assertContains(self.client.get("/account/"), "Hello, angler")
         self.assertEqual(self.client.get("/account/logout/").status_code, 405)
         self.assertRedirects(self.client.post("/account/logout/"), "/")
         self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertEqual(self.client.get(link).status_code, 400)
         self.assertContains(self.client.post("/account/login/", {"username": "angler", "password": "wrong"}), "Please enter a correct username and password")
         self.assertRedirects(self.client.post("/account/login/", {"username": "angler", "password": password, "next": "https://example.invalid/"}), "/account/")
         self.assertRedirects(self.client.post("/account/password/", {
@@ -171,6 +180,50 @@ class ShopTests(TestCase):
         }), "/account/")
         user.refresh_from_db()
         self.assertTrue(user.check_password("Another-Passphrase-951!"))
+
+    def test_unverified_and_changed_email_cannot_login_but_staff_can(self):
+        from django.contrib.auth import get_user_model
+        from .models import VerifiedEmail
+        from django.contrib.auth import authenticate
+        user = get_user_model().objects.create_user("unverified", email="other@example.invalid", password="Test-password-864!")
+        staff = get_user_model().objects.create_superuser("staff", email="staff@example.invalid", password="Test-password-864!")
+        self.assertIsNone(authenticate(username=user.username, password="Test-password-864!"))
+        self.assertEqual(authenticate(username=staff.username, password="Test-password-864!"), staff)
+        VerifiedEmail.objects.create(user=user, email_key=user.email)
+        self.assertEqual(authenticate(username=user.username, password="Test-password-864!"), user)
+        self.client.force_login(user)
+        user.email = "changed@example.invalid"
+        user.save(update_fields=["email"])
+        self.assertIsNone(authenticate(username=user.username, password="Test-password-864!"))
+        self.assertRedirects(self.client.get("/account/"), "/account/login/?next=/account/")
+
+    def test_duplicate_expired_and_invalid_verification(self):
+        from django.core import mail
+        from django.utils import timezone
+        from .models import EmailChallenge, VerifiedEmail
+        from datetime import timedelta
+        link = self._registration_link("a@example.invalid")
+        self.client.post("/account/register/", {"email": "A@example.invalid"})
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(self.client.get("/account/verify/fake-token/").status_code, 400)
+        EmailChallenge.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
+        self.assertEqual(self.client.post(link, {"username":"fake","password1":"Test-password-864!","password2":"Test-password-864!"}).status_code, 400)
+        self.assertFalse(VerifiedEmail.objects.exists())
+        EmailChallenge.objects.update(sent_at=timezone.now() - timedelta(minutes=3))
+        new_link = self._registration_link("a@example.invalid")
+        self.assertNotEqual(link, new_link)
+        self.assertRedirects(self.client.post(new_link, {"username":"real","password1":"Test-password-864!","password2":"Test-password-864!"}), "/account/")
+        self.client.post("/account/logout/")
+        before = len(mail.outbox)
+        self.assertRedirects(self.client.post("/account/register/", {"email":"A@example.invalid"}), "/account/check-email/")
+        self.assertEqual(len(mail.outbox), before)
+        self.assertEqual(self.client.get(new_link).status_code, 400)
+        self.assertEqual(VerifiedEmail.objects.count(), 1)
+
+    @override_settings(SHOP_REGISTRATION_ENABLED=False)
+    def test_registration_disabled_without_mail_configuration(self):
+        self.assertEqual(self.client.get("/account/register/").status_code, 503)
+        self.assertEqual(self.client.post("/account/register/", {"email":"test@example.invalid"}).status_code, 503)
 
     def test_registration_validation_and_csrf(self):
         from django.contrib.auth import get_user_model
@@ -180,14 +233,17 @@ class ShopTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(get_user_model().objects.filter(username="angler").exists())
         client = Client(enforce_csrf_checks=True)
-        for url in ("/account/register/", "/account/login/", "/account/logout/"):
+        for url in ("/account/register/", "/account/login/", "/account/logout/", "/account/verify/fake/"):
             self.assertEqual(client.post(url, {}).status_code, 403)
 
     @override_settings(SHOP_DEMO_PAYMENTS=True, STRIPE_SECRET_KEY="", STRIPE_WEBHOOK_SECRET="")
     def test_account_order_isolation_and_cart_survives_login(self):
         from django.contrib.auth import get_user_model
         owner = get_user_model().objects.create_user("owner", email="same@example.invalid", password="Test-password-864!")
-        other = get_user_model().objects.create_user("other", email=owner.email, password="Test-password-864!")
+        other = get_user_model().objects.create_user("other", email="other@example.invalid", password="Test-password-864!")
+        from .models import VerifiedEmail
+        VerifiedEmail.objects.create(user=owner, email_key=owner.email)
+        VerifiedEmail.objects.create(user=other, email_key=other.email)
         self.add()
         self.client.post("/account/login/", {"username": "owner", "password": "Test-password-864!"})
         self.assertEqual(self.client.session["cart"], {str(self.variant.pk): 1})
@@ -206,3 +262,30 @@ class ShopTests(TestCase):
         self.client.post("/account/logout/")
         self.client.force_login(owner)
         self.assertEqual(self.client.get(receipt_url).status_code, 200)
+
+    def test_email_delivery_failure_does_not_create_account_or_challenge(self):
+        from django.contrib.auth import get_user_model
+        from .models import EmailChallenge
+        with patch("shop.accounts.send_mail", side_effect=RuntimeError("Mail unavailable")):
+            response = self.client.post("/account/register/", {"email": "fake@example.invalid"})
+        self.assertEqual(response.status_code, 503)
+        self.assertFalse(EmailChallenge.objects.exists())
+        self.assertFalse(get_user_model().objects.exists())
+
+    def test_registration_ignores_preselected_password_and_token_is_hashed(self):
+        from django.contrib.auth import get_user_model
+        from django.core import mail
+        from .models import EmailChallenge
+        import hashlib, re
+        registration = self.client.post("/account/register/", {
+            "email":"victim@example.invalid", "username":"attacker",
+            "password1":"Attacker-password-123!", "password2":"Attacker-password-123!",
+        })
+        self.assertRedirects(registration, "/account/check-email/")
+        self.assertFalse(get_user_model().objects.exists())
+        token = re.search(r"/account/verify/([A-Za-z0-9_-]+)/", mail.outbox[-1].body).group(1)
+        self.assertEqual(EmailChallenge.objects.get().token_digest, hashlib.sha256(token.encode()).hexdigest())
+        response = self.client.get(reverse("verify_email", args=[token]))
+        self.assertEqual(response["Referrer-Policy"], "no-referrer")
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertFalse(get_user_model().objects.exists())

@@ -42,6 +42,7 @@ AUTH_PASSWORD_VALIDATORS = [
         "UserAttributeSimilarityValidator", "MinimumLengthValidator",
         "CommonPasswordValidator", "NumericPasswordValidator")
 ]
+AUTHENTICATION_BACKENDS = ["shop.authentication.VerifiedEmailBackend"]
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "account"
 LOGOUT_REDIRECT_URL = "home"
@@ -74,3 +75,19 @@ SHOP_DEMO_PAYMENTS = DEBUG and os.getenv("SHOP_DEMO_PAYMENTS", "1") == "1"
 if STRIPE_SECRET_KEY and not STRIPE_SECRET_KEY.startswith("sk_test_"):
     raise RuntimeError("Only Stripe test keys are accepted in this development release")
 SHOP_ORIGIN = os.getenv("SHOP_ORIGIN", "http://localhost:8000").rstrip("/")
+
+# Email verification: local console is a deliberate development-only mailbox.
+EMAIL_HOST = os.getenv("BOZ_SMTP_HOST", "")
+EMAIL_PORT = int(os.getenv("BOZ_SMTP_PORT", "587"))
+EMAIL_HOST_USER = os.getenv("BOZ_SMTP_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("BOZ_SMTP_PASSWORD", "")
+EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = os.getenv("BOZ_FROM_EMAIL", "boz@example.invalid")
+EMAIL_BACKEND = ("django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST or not DEBUG
+                 else "django.core.mail.backends.console.EmailBackend")
+SHOP_REGISTRATION_ENABLED = DEBUG or (
+    os.getenv("BOZ_REGISTRATION_ENABLED") == "1"
+    and bool(EMAIL_HOST and os.getenv("BOZ_FROM_EMAIL"))
+    and SHOP_ORIGIN.startswith("https://")
+)

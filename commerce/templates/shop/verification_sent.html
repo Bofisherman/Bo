@@ -1,0 +1,10 @@
+{% extends "shop/base.html" %}
+{% block title %}Check your inbox — Boz{% endblock %}
+{% block content %}
+<section class="account-shell"><div class="account-card">
+  <span class="eyebrow">BOZ / ACCOUNT</span><h1>Check your inbox.</h1>
+  <p>If the email address is eligible, a verification link has been sent. It expires after 30 minutes.</p>
+  <p class="muted">Check your spam folder. If necessary, request another link after two minutes.</p>
+  <a class="text-link" href="{% url 'register' %}">Try another email or resend ↗</a>
+</div></section>
+{% endblock %}

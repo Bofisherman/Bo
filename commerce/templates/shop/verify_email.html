@@ -1,0 +1,14 @@
+{% extends "shop/base.html" %}
+{% block title %}Verify email — Boz{% endblock %}
+{% block content %}
+<section class="account-shell"><div class="account-card">
+  <span class="eyebrow">BOZ / ACCOUNT · STEP 2 OF 2</span>
+  {% if invalid %}
+    <h1>Link unavailable.</h1><p>This verification link is invalid, expired or already used.</p>
+    <a class="btn" href="{% url 'register' %}">Request a new link</a>
+  {% else %}
+    <h1>Make it yours.</h1><p>Confirm your verified email and choose your account credentials.</p><p class="muted">{{ email }}</p>
+    <form method="post" class="account-form">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">Confirm and create account</button></form>
+  {% endif %}
+</div></section>
+{% endblock %}

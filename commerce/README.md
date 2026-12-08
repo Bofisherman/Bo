@@ -56,7 +56,7 @@ Supply both SHOP_STRIPE_SECRET_KEY (sk_test_...) and SHOP_STRIPE_WEBHOOK_SECRET 
 - Rotate potentially exposed legacy SMTP credentials, revoke exposed SSH key, audit Git history and logs, make a private repository or sanitize history with a coordinated plan. Do not copy legacy credentials to the new service.
 - Confirm real product names, photos, prices, VAT, shipping costs, payment options, stock and packing process. German/EU legal requirements must be reviewed, including privacy, legal notice, withdrawal, product safety and tax handling. 
 - Real payment activation requires separate review, Stripe test end-to-end, refunds/cancellations, invoice and fulfilment workflows, webhook reconciliation, idempotency and concurrency testing on PostgreSQL.
-- Add order notification email, account email verification, password reset, backups and restore drill, rate limiting, monitoring, automated deployment pipeline and staging access restriction.
+- Add order notification email, password reset, backups and restore drill, rate limiting, monitoring, automated deployment pipeline and staging access restriction.
 - No user migration performed. No changes deployed to the existing domain.
 
 ## Brand preview / photography
@@ -78,6 +78,39 @@ The new Django shop has its own login, registration, password change, POST logou
 customer dashboard and account-linked order history. Guest checkout remains
 available. Only the authenticated order owner can open an account order receipt;
 guest receipts retain the existing session-only access rule. No old Flask
-accounts or passwords were imported. Email verification, password reset,
-Google/Apple sign-in and login rate limiting are not configured yet; address
-these before public account registration. Use fictitious data locally.
+accounts or passwords were imported. Customer email verification is required;
+old unverified customer accounts are blocked without deleting accounts or orders.
+Staff accounts created by the administrator are exempt. Password reset,
+Google/Apple sign-in, registration abuse protection and login rate limiting
+remain outstanding before public release. Use fictitious data locally.
+
+### Verify email before creating a customer account
+
+Registration requests an email address only. Its owner must open the one-time
+link and choose their username and password; the account does not exist before
+that step. Only a SHA-256 token digest is stored, links expire after 30 minutes,
+and a two-minute per-address resend cooldown prevents rapid duplicate messages.
+An email address can belong to only one verified customer. Old unverified
+customer accounts and their orders are retained but cannot log in. Do not
+automatically attach an old account or its orders merely by matching its email.
+
+Local development defaults to the Django console email backend. The verification
+message appears in the runserver terminal; this simulates mail delivery and does
+not prove mailbox ownership. Use fake addresses only in this mode.
+
+To test actual inbox delivery, configure your own SMTP service in the shell or
+Render secret environment settings (never commit its credentials):
+
+- BOZ_SMTP_HOST: your SMTP provider's server
+- BOZ_SMTP_PORT: defaults to 587 (TLS)
+- BOZ_SMTP_USER: provider username
+- BOZ_SMTP_PASSWORD: provider credential
+- BOZ_FROM_EMAIL: authorized sender address
+- SHOP_ORIGIN: externally accessible HTTPS storefront origin in production
+- BOZ_REGISTRATION_ENABLED=1: explicitly enable public registration after
+  real delivery and security review. With DEBUG off, registration remains
+  disabled unless the mail host, sender and HTTPS origin are set.
+
+No external email provider has been connected or tested in this implementation.
+Before public release, configure abuse throttling across workers, sanitize access
+logs to avoid retaining verification URLs, use HTTPS, and test deliverability.
