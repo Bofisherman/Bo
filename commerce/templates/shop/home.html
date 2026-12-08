@@ -1,0 +1,5 @@
+{% extends "shop/base.html" %}{% load static %}{% block content %}
+<section class="hero"><div class="hero-copy"><span class="eyebrow">INDEPENDENT / PREDATOR FISHING</span><h1>CHASE<br>THE WATER.</h1><p>Made for the moments between casts. Discover the next chapter of Bo Fishermann.</p><a class="btn" href="{% url 'catalog' %}">Explore the collection ↗</a></div><img class="hero-art" src="{% static 'shop/water.svg' %}" alt="Stylized dark lake landscape"></section>
+<section class="section"><div class="section-head"><div><span class="eyebrow">01 / THE COLLECTION</span><h2>First cast.</h2></div><a href="{% url 'catalog' %}">View all gear ↗</a></div><div class="products">{% for p in products %}{% include "shop/product_card.html" %}{% empty %}<p>Our first collection is in development.</p>{% endfor %}</div></section>
+<section class="manifesto"><span class="eyebrow">02 / OUR PHILOSOPHY</span><h2>Less noise.<br>More time on the water.</h2><p>Born from a passion for fishing. Built around practical gear, simple design and the pursuit of the next cast.</p></section>
+{% endblock %}

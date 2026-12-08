@@ -11,7 +11,7 @@ class Config:
     MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD")
     MAIL_DEFAULT_SENDER = "register@bofisherman.com"  # your verified sender
 
-    MAIL_DEBUG = True
+    MAIL_DEBUG = False
     MAIL_SUPPRESS_SEND = os.environ.get("MAIL_SUPPRESS_SEND", "false").lower() == "true"
 
     if not MAIL_PASSWORD:
@@ -24,5 +24,8 @@ class Config:
     ALLOWED_EXTENSIONS = {'mp4', 'mov', 'avi', 'webm', 'jpg', 'jpeg', 'png', 'gif'}
 
 class ProductionConfig(Config):
+    if os.getenv("FLASK_ENV") == "production" and not os.getenv("SECRET_KEY"):
+        raise RuntimeError("SECRET_KEY is required in production")
+    SESSION_COOKIE_SECURE = True
     SERVER_NAME = "bofisherman.com"
     PREFERRED_URL_SCHEME = "https"

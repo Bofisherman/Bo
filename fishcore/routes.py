@@ -117,9 +117,6 @@ def register():
 
 
 
-@main_routes.route('/debug_session')
-def debug_session():
-    return jsonify(dict(session))
 
 from flask_dance.contrib.google import google
 from fishcore.models import User
