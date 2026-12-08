@@ -224,3 +224,46 @@ binary request to avoid the observed browser multipart CSRF failure. Django
 still checks the staff permissions and CSRF token. Validation errors leave the
 form in place; check the product list before retrying an unconfirmed network
 request. The native form remains available without JavaScript.
+
+### Publish a collection to the free static website
+
+The public Render build is deliberately separate from the local Django database.
+Saving a product is **not** publishing it. In Studio > Products, select **all**
+products you want visible in the next public collection, and choose
+**Prepare website release (replace public collection)** from Actions > Go.
+Only the local superuser can use this action. Every selected product must be
+active and have at least one active variant. Unselected records remain local.
+
+The action creates or replaces `commerce/published_catalog.json` locally.
+It contains public names, slugs, categories, descriptions, colour/size specs and
+optimized WebP product images (not original image metadata, customer records,
+database, SKU, prices, stock or credentials). External image URLs are not
+exported; upload an image file for the public preview. Since the GitHub repo
+may be public, select only content and photos you have permission to publish.
+
+From `commerce/`, review the exact release locally:
+
+```sh
+python build_preview.py
+python -m http.server 8080 --directory preview_dist --bind 127.0.0.1
+```
+
+Open http://127.0.0.1:8080/shop/ and check the images and product list; stop the
+preview server with Ctrl+C. Then publish only the snapshot:
+
+```sh
+git add -- published_catalog.json
+git commit -m "Publish BOZ collection preview"
+git push origin v2-ecommerce
+```
+
+Render will read the snapshot on its next static-site build. If auto-deploy is
+off, manually deploy the latest commit on the existing boz-brand-preview
+service. No database or live checkout is needed. Without a snapshot, the
+builder uses the original fictional demo collection. To unpublish, prepare
+a new snapshot with only the remaining products and deploy again. To remove
+all products, run `python manage.py prepare_catalog --empty` before publishing.
+Historical Git commits may still contain previous public photos and descriptions.
+Command-line alternative to selecting in Studio:
+`python manage.py prepare_catalog current-minnow drift-shad`. This replaces,
+rather than appends to, the previous release.

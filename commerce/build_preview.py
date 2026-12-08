@@ -11,6 +11,7 @@ from django.core.management import call_command
 from django.test import Client
 from django.urls import reverse
 from shop.catalog import get_catalog
+from shop.publication import load_catalog, snapshot_path
 
 root = Path(__file__).resolve().parent
 output = root / "preview_dist"
@@ -19,7 +20,11 @@ if output.exists():
     shutil.rmtree(output)
 output.mkdir()
 call_command("migrate", verbosity=0, interactive=False)
-call_command("seed_demo")
+if snapshot_path().exists():
+    load_catalog(snapshot_path(), output)
+    print("Using explicitly prepared public catalog.")
+else:
+    call_command("seed_demo")
 client = Client()
 urls = [reverse("home"), reverse("catalog")]
 urls.extend(reverse("detail", args=[product.slug]) for product in get_catalog().list_products())

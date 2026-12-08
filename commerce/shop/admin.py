@@ -11,6 +11,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.db.models import Count, Q
 from django.utils.html import format_html
 from .models import Product, Variant, Order, OrderItem
+from .publication import prepare_catalog
 
 class VariantInline(admin.TabularInline):
     model = Variant
@@ -126,6 +127,28 @@ class ProductAdmin(admin.ModelAdmin):
             return JsonResponse({"errors": errors or ["Check the form and try again."]}, status=400)
         return JsonResponse({"error": "Save could not be completed. Check the product list before retrying."},
                             status=400)
+
+    change_list_template = "admin/shop/product/change_list.html"
+    actions = ["prepare_website_release"]
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        if not (settings.DEBUG and request.user.is_superuser):
+            actions.pop("prepare_website_release", None)
+        return actions
+
+    @admin.action(description="Prepare website release (replace public collection)")
+    def prepare_website_release(self, request, queryset):
+        if not (settings.DEBUG and request.user.is_superuser):
+            self.message_user(request, "Only the local superuser can prepare a release.", messages.ERROR)
+            return
+        try:
+            count = prepare_catalog(queryset)
+        except (ValueError, OSError) as exc:
+            self.message_user(request, f"Release not prepared: {exc}", messages.ERROR)
+            return
+        self.message_user(request, f"Prepared {count} product(s) in published_catalog.json. "
+                          "Review the static preview, then commit and push the file to publish.", messages.SUCCESS)
 
     list_display = ("thumbnail", "name", "category", "variant_count", "active", "created")
     list_display_links = ("thumbnail", "name")
