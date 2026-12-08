@@ -202,3 +202,14 @@ original SIL Open Font License texts. No third-party font request is required.
 Inter source: https://github.com/rsms/inter ; Barlow source:
 https://github.com/google/fonts/tree/main/ofl/barlowcondensed .
 The BOZ wordmark remains provisional text rather than a finalized brand logo.
+
+## BOZ Studio (local admin)
+
+Run the normal Django development server and visit
+http://127.0.0.1:8000/admin/ with a previously created staff/superuser account.
+The overview shows permission-scoped product, stock and development-order counts;
+click a card for the corresponding filtered records. The public static website
+has no admin URL, login endpoint or database. Do not expose the development
+server publicly or upload customer details. If Shopify is selected for launch,
+Shopify Admin will become the operational source of truth for commercial orders,
+inventory and catalog data; the local BOZ Studio is for development.

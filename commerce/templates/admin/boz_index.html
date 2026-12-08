@@ -1,0 +1,21 @@
+{% extends "admin/index.html" %}
+{% block content %}
+<section class="studio-intro">
+  <p class="studio-eyebrow">BOZ / OPERATIONS</p>
+  <h2>Collection control</h2>
+  <p>Local development workspace. Product data, inventory and orders are not live Shopify data.</p>
+  <a class="studio-link" href="{{ site_url }}">Open local storefront ↗</a>
+</section>
+{% if studio_cards %}
+<section class="studio-metrics" aria-label="Store overview">
+  {% for card in studio_cards %}
+  <a class="studio-card" href="{{ card.url }}">
+    <span class="studio-card-label">{{ card.label }}</span>
+    <strong>{{ card.value }}</strong>
+    <span class="studio-card-detail">{{ card.detail }} <span aria-hidden="true">↗</span></span>
+  </a>
+  {% endfor %}
+</section>
+{% endif %}
+{{ block.super }}
+{% endblock %}

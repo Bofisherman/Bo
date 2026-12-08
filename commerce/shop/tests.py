@@ -317,3 +317,48 @@ class CatalogBoundaryTests(TestCase):
         product.save()
         self.assertEqual(provider.list_products(), [])
         self.assertIsNone(provider.detail("field-lure"))
+
+
+class StudioAdminTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.User = get_user_model()
+        self.admin = self.User.objects.create_superuser("studio-admin", "admin@example.invalid", "Test-password-123!")
+        self.product = Product.objects.create(name="Test product", slug="studio-product",
+                                              category="hard", description="Local sample")
+        Variant.objects.create(product=self.product, sku="STUDIO-L", colour="Silver", size="7 cm",
+                               stock=3, price=Decimal("5.00"))
+        Variant.objects.create(product=self.product, sku="STUDIO-O", colour="Black", size="8 cm",
+                               stock=0, price=Decimal("6.00"))
+
+    def test_admin_guard_and_dashboard(self):
+        self.assertRedirects(self.client.get("/admin/"), "/admin/login/?next=/admin/")
+        self.client.force_login(self.admin)
+        response = self.client.get("/admin/")
+        self.assertContains(response, "Collection control")
+        cards = {card["label"]: card["value"] for card in response.context["studio_cards"]}
+        self.assertEqual(cards, {"Active products": 1, "Low-stock variants": 1,
+                                 "Sold-out variants": 1, "Paid, awaiting shipment": 0})
+        for card in response.context["studio_cards"]:
+            self.assertEqual(self.client.get(card["url"]).status_code, 200)
+        self.assertContains(self.client.get("/admin/shop/product/"), "Active variants")
+        self.assertEqual(self.client.get("/admin/shop/product/add/").status_code, 200)
+        result = self.client.get("/admin/shop/variant/?stock_level=low").context["cl"].result_list
+        self.assertEqual([v.sku for v in result], ["STUDIO-L"])
+
+    def test_staff_metrics_respect_model_permissions(self):
+        from django.contrib.auth.models import Permission
+        staff = self.User.objects.create_user("restricted", password="Test-password-123!", is_staff=True)
+        staff.user_permissions.add(Permission.objects.get(codename="view_product", content_type__app_label="shop"))
+        self.client.force_login(staff)
+        response = self.client.get("/admin/")
+        self.assertEqual([c["label"] for c in response.context["studio_cards"]], ["Active products"])
+        self.assertEqual(self.client.get("/admin/shop/order/").status_code, 403)
+
+    def test_customer_not_staff_cannot_view_studio(self):
+        from .models import VerifiedEmail
+        customer = self.User.objects.create_user("studio-customer", email="customer@example.invalid",
+                                                password="Test-password-123!")
+        VerifiedEmail.objects.create(user=customer, email_key=customer.email)
+        self.client.force_login(customer)
+        self.assertRedirects(self.client.get("/admin/"), "/admin/login/?next=/admin/")
