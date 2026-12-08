@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.views.decorators.csrf import csrf_exempt
-from django.db.models import Min, Q
+from django.db.models import Min, Q, Exists, OuterRef
 from .models import Product, Variant, Order
 from .forms import CheckoutForm
 from .services import cart_lines, totals, reserve_order, settle_order, CartError
@@ -17,18 +17,32 @@ def home(request):
     return render(request, "shop/home.html", {"products": products_qs()[:3]})
 
 def products_qs():
-    return Product.objects.filter(active=True, variants__active=True).annotate(from_price=Min("variants__price", filter=Q(variants__active=True))).distinct().order_by("-created")
+    return Product.objects.filter(active=True, variants__active=True).annotate(
+        from_price=Min("variants__price", filter=Q(variants__active=True)),
+        in_stock=Exists(Variant.objects.filter(product_id=OuterRef("pk"), active=True, stock__gt=0)),
+    ).order_by("-created", "pk")
 
 def catalog(request):
     products = products_qs()
     category = request.GET.get("category", "")
     if category in Product.Category.values:
         products = products.filter(category=category)
-    return render(request, "shop/catalog.html", {"products": products, "category": category, "categories": Product.Category.choices})
+    else:
+        category = ""
+    query = request.GET.get("q", "").strip()[:100]
+    if query:
+        products = products.filter(Q(name__icontains=query) | Q(description__icontains=query))
+    sort = request.GET.get("sort", "new")
+    orders = {"new": ("-created", "pk"), "price-asc": ("from_price", "pk"), "price-desc": ("-from_price", "pk")}
+    if sort not in orders:
+        sort = "new"
+    products = products.order_by(*orders[sort])
+    return render(request, "shop/catalog.html", {"products": products, "category": category, "categories": Product.Category.choices, "query": query, "sort": sort})
 
 def detail(request, slug):
     product = get_object_or_404(Product, slug=slug, active=True)
-    return render(request, "shop/detail.html", {"product": product, "variants": product.variants.filter(active=True).order_by("price", "sku")})
+    variants = product.variants.filter(active=True).order_by("price", "sku")
+    return render(request, "shop/detail.html", {"product": product, "variants": variants, "in_stock": variants.filter(stock__gt=0).exists()})
 
 def cart(request):
     lines = cart_lines(request.session.get("cart", {}))

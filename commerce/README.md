@@ -58,3 +58,17 @@ Supply both SHOP_STRIPE_SECRET_KEY (sk_test_...) and SHOP_STRIPE_WEBHOOK_SECRET 
 - Real payment activation requires separate review, Stripe test end-to-end, refunds/cancellations, invoice and fulfilment workflows, webhook reconciliation, idempotency and concurrency testing on PostgreSQL.
 - Add order notification email, optional customer accounts and order history, backups and restore drill, rate limiting, monitoring, automated deployment pipeline and staging access restriction.
 - No user migration performed. No changes deployed to the existing domain.
+
+## Brand preview / photography
+The homepage currently uses three existing images from the legacy repository
+(`home1.jpg`, `register2.jpg`, `home.jpg`) as temporary editorial photography.
+Confirm ownership/licensing before commercial release; replace via the files in
+`static/shop/photography/`. No new synthetic human imagery was added.
+Product concept illustrations are labelled as such.
+
+After pulling the visual update, run `pip install -r requirements.txt` and
+`python manage.py migrate`. In Admin → Products, upload your own JPG, PNG or
+WebP under Photo; it takes precedence over Image URL. Files are stored locally
+in `commerce/media/` (not tracked by Git). Use only photos you own or have
+permission to use. Before staging/production, configure durable media storage
+and media serving; Django only serves uploaded files in DEBUG mode.

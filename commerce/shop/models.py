@@ -1,6 +1,6 @@
 import uuid
 from django.db import models
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, FileExtensionValidator
 from decimal import Decimal
 
 class Product(models.Model):
@@ -12,7 +12,8 @@ class Product(models.Model):
     slug = models.SlugField(unique=True)
     category = models.CharField(max_length=12, choices=Category.choices)
     description = models.TextField()
-    image_url = models.URLField(blank=True)
+    photo = models.ImageField(upload_to="products/", blank=True, validators=[FileExtensionValidator(["jpg", "jpeg", "png", "webp"])], help_text="Upload your own product photo (JPG, PNG or WebP).")
+    image_url = models.URLField(blank=True, help_text="Optional image URL used only when no photo is uploaded.")
     active = models.BooleanField(default=True)
     created = models.DateTimeField(auto_now_add=True)
     @property

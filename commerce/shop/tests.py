@@ -94,3 +94,44 @@ class ShopTests(TestCase):
         self.assertEqual(order.stripe_session, "cs_test_mock")
         self.assertEqual(create.call_args.kwargs["line_items"][0]["price_data"]["unit_amount"], 790)
         self.assertEqual(self.client.post(reverse("webhook"), "bad", content_type="application/json").status_code, 400)
+
+    def test_catalog_search_sort_and_category(self):
+        other = Product.objects.create(name="Minnow", slug="minnow", category="hard", description="River")
+        Variant.objects.create(product=other, sku="T2", colour="Silver", size="11 cm", stock=2, price=Decimal("14.90"))
+        self.assertEqual(list(self.client.get("/shop/?q=minnow").context["products"]), [other])
+        self.assertEqual(list(self.client.get("/shop/?category=soft").context["products"]), [self.product])
+        self.assertEqual(list(self.client.get("/shop/?sort=price-desc").context["products"]), [other, self.product])
+        self.assertEqual(list(self.client.get("/shop/?sort=price-asc").context["products"]), [self.product, other])
+        self.assertEqual(self.client.get("/shop/?sort=invalid&category=invalid").context["sort"], "new")
+
+    def test_sold_out_display(self):
+        self.variant.stock = 0
+        self.variant.save()
+        self.assertContains(self.client.get("/shop/"), "Sold out")
+        response = self.client.get("/shop/shad/")
+        self.assertContains(response, "Sold out")
+        self.assertNotContains(response, "Add to bag")
+
+    def test_uploaded_product_photo_preferred(self):
+        from io import BytesIO
+        from tempfile import TemporaryDirectory
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        with TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
+            buffer = BytesIO()
+            Image.new("RGB", (8, 8), "white").save(buffer, format="PNG")
+            self.product.photo = SimpleUploadedFile("own-photo.png", buffer.getvalue(), content_type="image/png")
+            self.product.image_url = "https://example.invalid/old.png"
+            self.product.save()
+            for address in ("/", "/shop/", "/shop/shad/"):
+                response = self.client.get(address)
+                self.assertContains(response, self.product.photo.url)
+                self.assertNotContains(response, self.product.image_url)
+
+    def test_home_editorial_assets(self):
+        from django.contrib.staticfiles import finders
+        response = self.client.get("/")
+        for filename in ("open-water.jpg", "last-light.jpg", "bank-side.jpg"):
+            relative = f"shop/photography/{filename}"
+            self.assertTrue(finders.find(relative))
+            self.assertContains(response, relative)

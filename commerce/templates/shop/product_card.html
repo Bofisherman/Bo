@@ -1,1 +1,4 @@
-{% load static %}<article class="product"><a href="{% url 'detail' p.slug %}"><div class="product-image">{% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy">{% else %}<img src="{% static p.illustration %}" alt="Concept illustration of {{ p.get_category_display }}">{% endif %}</div><small>{{ p.get_category_display }}</small><h3>{{ p.name }}</h3><p>From €{{ p.from_price }}</p></a></article>
+{% load static %}<article class="product"><a href="{% url 'detail' p.slug %}">
+  <div class="product-image">{% if p.photo %}<img src="{{ p.photo.url }}" alt="{{ p.name }}" loading="lazy">{% elif p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy">{% else %}<img src="{% static p.illustration %}" alt="Concept illustration of {{ p.get_category_display }}" loading="lazy"><span class="image-tag">CONCEPT</span>{% endif %}{% if not p.in_stock %}<span class="stock-tag">Sold out</span>{% endif %}</div>
+  <div class="product-info"><small>{{ p.get_category_display }}</small><div class="product-title"><h3>{{ p.name }}</h3><span aria-hidden="true">↗</span></div><p>From €{{ p.from_price }}</p></div>
+</a></article>
