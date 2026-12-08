@@ -2,19 +2,19 @@
 <section class="hero">
   <img class="hero-art" src="{% static 'shop/photography/open-water.jpg' %}" alt="A small fishing boat surrounded by open water" fetchpriority="high">
   <div class="hero-copy">
-    <span class="eyebrow"><span class="signal"></span> INDEPENDENT / PREDATOR FISHING</span>
-    <h1>BORN<br>TO <span>CAST</span></h1>
-    <p>For the early starts, the last casts and everything in between.</p>
-    <a class="btn btn-light" href="{% url 'catalog' %}">Explore the collection <span aria-hidden="true">↗</span></a>
+    <span class="hero-kicker">BOZ / PREDATOR FISHING</span>
+    <h1>Born to cast</h1>
+    <p>For the love of the water.</p>
+    <div class="hero-actions"><a class="btn btn-light" href="{% url 'catalog' %}">Explore the collection <span aria-hidden="true">↗</span></a><a class="hero-secondary" href="#story">Our story <span aria-hidden="true">↘</span></a></div>
   </div>
-  <div class="hero-caption">01 / ON THE WATER <span>BOZ FIELD NOTES</span></div>
+  <div class="hero-caption"><span>FIELD NOTES / 001</span><a href="#collection" class="hero-scroll">Discover BOZ <span aria-hidden="true">↓</span></a><span>BUILT AROUND THE WATER</span></div>
 </section>
-<section class="section collection">
-  <div class="section-head"><div><span class="eyebrow">01 — THE COLLECTION</span><h2>Made for the cast.</h2></div><a class="text-link" href="{% url 'catalog' %}">View all gear ↗</a></div>
+<section class="section collection" id="collection">
+  <div class="section-head"><div><span class="eyebrow">THE COLLECTION</span><h2>Find your next cast.</h2><p class="section-intro">Explore the BOZ development range.</p></div><a class="text-link" href="{% url 'catalog' %}">View all gear ↗</a></div>
   <nav class="category-strip" aria-label="Shop categories">
-    <a href="{% url 'catalog' %}?category=soft"><img src="{% static 'shop/soft.svg' %}" alt=""><span>01 / Softbaits</span><b aria-hidden="true">↗</b></a>
-    <a href="{% url 'catalog' %}?category=hard"><img src="{% static 'shop/hard.svg' %}" alt=""><span>02 / Hardbaits</span><b aria-hidden="true">↗</b></a>
-    <a href="{% url 'catalog' %}?category=gear"><img src="{% static 'shop/gear.svg' %}" alt=""><span>03 / Gear</span><b aria-hidden="true">↗</b></a>
+    <a href="{% url 'catalog' %}?category=soft"><img src="{% static 'shop/soft.svg' %}" alt=""><span>Softbaits</span><b aria-hidden="true">↗</b></a>
+    <a href="{% url 'catalog' %}?category=hard"><img src="{% static 'shop/hard.svg' %}" alt=""><span>Hardbaits</span><b aria-hidden="true">↗</b></a>
+    <a href="{% url 'catalog' %}?category=gear"><img src="{% static 'shop/gear.svg' %}" alt=""><span>Gear</span><b aria-hidden="true">↗</b></a>
   </nav>
   <div class="section-head feature-heading"><h3>First cast / Collection preview</h3><span class="eyebrow muted">DEVELOPMENT RANGE</span></div>
   <div class="products">{% for p in products %}{% include "shop/product_card.html" %}{% empty %}<p>Our first collection is in development.</p>{% endfor %}</div>
