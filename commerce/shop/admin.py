@@ -139,7 +139,8 @@ class ProductAdmin(admin.ModelAdmin):
 
     def changelist_view(self, request, extra_context=None):
         return super().changelist_view(request, extra_context={
-            **(extra_context or {}), "can_publish": self.can_publish(request)})
+            **(extra_context or {}), "can_publish": self.can_publish(request),
+            "dynamic_preview": getattr(settings, "BOZ_DYNAMIC_PREVIEW", False)})
 
     def get_urls(self):
         return [path("publish/", self.admin_site.admin_view(self.publish_view),
@@ -196,6 +197,14 @@ class ProductAdmin(admin.ModelAdmin):
             return
         self.message_user(request, f"Prepared {count} product(s) in published_catalog.json. "
                           "Review the static preview, then commit and push the file to publish.", messages.SUCCESS)
+
+    def save_model(self, request, obj, form, change):
+        previous = Product.objects.filter(pk=obj.pk).values_list("photo", flat=True).first() if change else ""
+        super().save_model(request, obj, form, change)
+        if getattr(settings, "BOZ_DYNAMIC_PREVIEW", False) and previous and previous != obj.photo.name:
+            from .models import ProductAsset
+            if not Product.objects.filter(photo=previous).exists():
+                ProductAsset.objects.filter(name=previous).delete()
 
     list_display = ("thumbnail", "name", "category", "variant_count", "active", "created")
     list_display_links = ("thumbnail", "name")

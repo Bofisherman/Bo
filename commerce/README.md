@@ -265,3 +265,54 @@ to inspect before publishing. Without a snapshot, the build uses fictional
 demo products. To remove every product, the command-line fallback remains
 `python manage.py prepare_catalog --empty`, followed by committing that
 snapshot and deploying.
+
+## Optional dynamic development deployment (Render Free + external PostgreSQL)
+
+Keep the existing static site intact until the new service and migrated catalog
+are verified. This is a development catalog, not a production ecommerce launch.
+Create a **new dedicated** free PostgreSQL database (e.g. Neon Free), not the
+legacy Flask DB and not an expiring Render Free database. Keep within the free
+quotas; do not enable paid services or upgrades. Photos are re-encoded as WebP
+and stored in the database, not Render's ephemeral disk. This is for a small
+development catalog only; use object storage for a larger production store.
+
+Create a new Render **Web Service** from Bofisherman/Bo, branch
+`v2-ecommerce`, root directory `commerce`, Python runtime, Free instance.
+Build command: `bash build_render.sh`. Start command: `bash start_render.sh`.
+Health check: `/healthz/`. Environment variables:
+
+- `DJANGO_SECRET_KEY`: unique strong random key (do not commit).
+- `SHOP_DATABASE_URL`: dedicated PostgreSQL connection string, with SSL.
+- `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD`: initial admin
+  username and strong unique password. Set as secrets in Render. After the
+  first successful deployment remove the password environment variable; the
+  existing admin stays intact.
+- `DJANGO_ALLOWED_HOSTS`: comma-separated hostnames if using a custom domain.
+- `DJANGO_CSRF_TRUSTED_ORIGINS`: matching HTTPS origins, comma-separated.
+
+The onrender.com hostname is automatically allowed. The start script migrates
+the database and initializes the first administrator if none exists.
+The dynamic settings force DEBUG=False, disable customer accounts and checkout,
+and expose only the brand catalog and authenticated Django admin.
+
+Once the new service is live, migrate existing local catalog (once, **before**
+adding cloud products). On your Mac, from commerce, using the local SQLite
+settings and activated virtualenv:
+
+```sh
+python manage.py migrate
+python manage.py transfer_catalog
+```
+
+Paste the dedicated cloud PostgreSQL URL at the hidden prompt; never send it in
+chat or commit it. It copies only products (including drafts), variants and
+optimized uploaded photos in a transaction, refusing a destination that
+already has products. Accounts, orders, sessions and credentials are not copied.
+Keep the original local database/media as a backup.
+
+Open the new onrender.com URL and /admin/, check products and photos, and
+verify a save changes the dynamic storefront. Only then move the custom
+domain from the static service to the new Web Service; leave the static
+service available as rollback. Set the custom host/origin environment values
+and follow Render's DNS verification instructions. Routine product changes
+use the online admin and no longer require git or a deployment.

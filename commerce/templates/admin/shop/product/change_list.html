@@ -5,6 +5,8 @@
   <div><strong>Website release</strong><p>Save your products in Studio, then publish the collection to bofisherman.com.</p></div>
   <a class="studio-publish-button" href="{% url 'admin:shop_product_publish' %}">Publish to website ↗</a>
 </section>
+{% elif dynamic_preview %}
+<section class="studio-release-banner"><div><strong>Live catalog</strong><p>Saving active products and variants updates the online collection immediately. No Git publishing required.</p></div><a class="studio-publish-button" href="{% url 'catalog' %}" target="_blank" rel="noopener">View website ↗</a></section>
 {% endif %}
 {{ block.super }}
 {% endblock %}

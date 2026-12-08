@@ -81,3 +81,9 @@ class EmailChallenge(models.Model):
     token_digest = models.CharField(max_length=64, unique=True)
     sent_at = models.DateTimeField()
     expires_at = models.DateTimeField()
+
+
+class ProductAsset(models.Model):
+    """Optimized product media persisted across free hosting restarts."""
+    name = models.CharField(max_length=100, primary_key=True)
+    data = models.BinaryField()
