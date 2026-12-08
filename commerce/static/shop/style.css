@@ -1,7 +1,23 @@
+/* Self-hosted, SIL OFL fonts. See fonts/ for original licenses. */
+@font-face {
+  font-family: Inter;
+  src: url("fonts/InterVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("fonts/BarlowCondensed-SemiBold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
 :root {
   --ink: #172323; --paper: #f8f7f3; --white: #fff; --accent: #abc9ba;
   --forest: #233e3a; --muted: #586664; --line: #d8ddd8; --gutter: clamp(20px,5vw,88px);
-  --display: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --display: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --technical: "Barlow Condensed", "Arial Narrow", Inter, sans-serif;
 }
 * { box-sizing: border-box }
 html { scroll-behavior: smooth }
@@ -145,7 +161,7 @@ input,select { background: white; color: var(--ink); border: 1px solid #aab6af; 
 
 /* BOZ / Monochrome editorial direction. Photography stays the focal point. */
 :root {
-  --ink: #101114; --paper: #fbfbfb; --white: #fff; --accent: #b5ccdd;
+  --ink: #101114; --paper: #fbfbfb; --white: #fff; --accent: #9cae9c;
   --forest: #17212b; --muted: #626973; --line: #e2e4e7;
   --gutter: clamp(20px, 5vw, 96px);
 }
@@ -167,8 +183,8 @@ input,select { background: white; color: var(--ink); border: 1px solid #aab6af; 
 .hero-art { object-position: center 59% }
 .hero::after { background: linear-gradient(0deg,rgba(3,9,15,.89) 0%,rgba(3,9,15,.52) 28%,rgba(3,9,15,.04) 70%), linear-gradient(90deg,rgba(3,9,15,.22),transparent 70%) }
 .hero-copy { text-align: left; padding: 64px var(--gutter) clamp(104px,13vh,145px); max-width: 1200px; width: 100% }
-.hero-kicker { font-size: .76rem; font-weight: 500; letter-spacing: .09em; text-transform: uppercase; color: #e0e7ec }
-.hero h1 { font-size: clamp(3rem,6.1vw,6.8rem); line-height: 1.05; letter-spacing: -.045em; font-weight: 550; margin: 12px 0 12px }
+.hero-kicker { font-family: var(--technical); font-size: .95rem; font-weight: 600; letter-spacing: .105em; text-transform: uppercase; color: #e0e7ec }
+.hero h1 { font-size: clamp(3rem,6.1vw,6.8rem); line-height: 1.06; letter-spacing: -.04em; font-weight: 550; margin: 12px 0 12px }
 .hero p { max-width: 36ch; color: #e4e9ed; font-size: clamp(1rem,1.6vw,1.24rem); line-height: 1.55; margin: 0 0 25px; font-weight: 400 }
 .hero-actions { display: flex; justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 12px 23px }
 .btn,button { border-radius: 8px; font-weight: 500; min-height: 46px; padding: 12px 22px; background: #17191e; letter-spacing: .005em }
@@ -184,10 +200,10 @@ input,select { background: white; color: var(--ink); border: 1px solid #aab6af; 
 .collection { padding-top: clamp(65px,9vw,135px); padding-bottom: clamp(65px,9vw,135px) }
 .collection .section-head { align-items: center }
 .collection h2,.story h2,.field-note h2 { font-size: clamp(2.25rem,4vw,4.25rem); font-weight: 550; letter-spacing: -.035em; line-height: 1.12 }
-.eyebrow { font-weight: 500; letter-spacing: .075em }
+.eyebrow { font-family: var(--technical); font-size: .88rem; font-weight: 600; letter-spacing: .085em }
 .page-title { font-weight: 550; letter-spacing: -.04em; line-height: 1.12 }
 .text-link { font-weight: 500 }
-.feature-heading h3 { font-weight: 550 }
+.feature-heading h3 { font-family: var(--technical); font-weight: 600; font-size: 1.3rem; letter-spacing: .015em }
 .footer-brand { font-weight: 650; letter-spacing: -.035em }
 .section-intro { color: var(--muted); margin: 10px 0 0; font-size: 1rem }
 .category-strip { margin-top: 35px; margin-bottom: 60px; gap: 14px }
@@ -201,7 +217,8 @@ input,select { background: white; color: var(--ink); border: 1px solid #aab6af; 
 .product-image img { padding: 10px }
 .product-info { padding: 16px 18px 21px }
 .product h3 { font-weight: 550; letter-spacing: -.015em }
-.image-tag,.stock-tag { border-radius: 999px; background: #fff; font-size: .62rem; letter-spacing: .06em }
+.product small,.image-tag,.stock-tag { font-family: var(--technical); font-weight: 600; font-size: .86rem; letter-spacing: .055em }
+.image-tag,.stock-tag { border-radius: 4px; background: #fff; font-size: .75rem; letter-spacing: .06em }
 .stock-tag { background: #191d24; color: white }
 .detail-image { border-radius: 18px }
 .filters a { border-radius: 999px }

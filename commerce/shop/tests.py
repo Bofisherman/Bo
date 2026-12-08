@@ -98,10 +98,10 @@ class ShopTests(TestCase):
     def test_catalog_search_sort_and_category(self):
         other = Product.objects.create(name="Minnow", slug="minnow", category="hard", description="River")
         Variant.objects.create(product=other, sku="T2", colour="Silver", size="11 cm", stock=2, price=Decimal("14.90"))
-        self.assertEqual(list(self.client.get("/shop/?q=minnow").context["products"]), [other])
-        self.assertEqual(list(self.client.get("/shop/?category=soft").context["products"]), [self.product])
-        self.assertEqual(list(self.client.get("/shop/?sort=price-desc").context["products"]), [other, self.product])
-        self.assertEqual(list(self.client.get("/shop/?sort=price-asc").context["products"]), [self.product, other])
+        self.assertEqual([p.slug for p in self.client.get("/shop/?q=minnow").context["products"]], [p.slug for p in [other]])
+        self.assertEqual([p.slug for p in self.client.get("/shop/?category=soft").context["products"]], [p.slug for p in [self.product]])
+        self.assertEqual([p.slug for p in self.client.get("/shop/?sort=price-desc").context["products"]], [p.slug for p in [other, self.product]])
+        self.assertEqual([p.slug for p in self.client.get("/shop/?sort=price-asc").context["products"]], [p.slug for p in [self.product, other]])
         self.assertEqual(self.client.get("/shop/?sort=invalid&category=invalid").context["sort"], "new")
 
     def test_sold_out_display(self):
@@ -289,3 +289,31 @@ class ShopTests(TestCase):
         self.assertEqual(response["Referrer-Policy"], "no-referrer")
         self.assertIn("no-store", response["Cache-Control"])
         self.assertFalse(get_user_model().objects.exists())
+
+
+class CatalogBoundaryTests(TestCase):
+    def test_provider_contract_and_inactive_records(self):
+        from .catalog import get_catalog, ProductDisplay, VariantDisplay
+        product = Product.objects.create(name="Field lure", slug="field-lure",
+                                         category="hard", description="River")
+        Variant.objects.create(product=product, sku="H1", colour="Silver",
+                               size="10 cm", price=Decimal("12.50"), stock=0)
+        Variant.objects.create(product=product, sku="H2", colour="Black",
+                               size="12 cm", price=Decimal("15.00"), stock=2)
+        Variant.objects.create(product=product, sku="H3", colour="White",
+                               size="8 cm", price=Decimal("1.00"), stock=2, active=False)
+        provider = get_catalog()
+        records = provider.list_products()
+        self.assertEqual(len(records), 1)
+        self.assertIsInstance(records[0], ProductDisplay)
+        self.assertEqual(records[0].from_price, Decimal("12.50"))
+        self.assertTrue(records[0].in_stock)
+        detail = provider.detail("field-lure")
+        self.assertEqual(detail.product, records[0])
+        self.assertEqual([v.sku for v in detail.variants], ["H1", "H2"])
+        self.assertTrue(all(isinstance(v, VariantDisplay) for v in detail.variants))
+        self.assertEqual([v.available for v in detail.variants], [False, True])
+        product.active = False
+        product.save()
+        self.assertEqual(provider.list_products(), [])
+        self.assertIsNone(provider.detail("field-lure"))

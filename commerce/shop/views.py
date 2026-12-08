@@ -3,46 +3,45 @@ import uuid
 from django.db import IntegrityError
 from django.conf import settings
 from django.contrib import messages
-from django.http import HttpResponse, HttpResponseBadRequest
+from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.views.decorators.csrf import csrf_exempt
-from django.db.models import Min, Q, Exists, OuterRef
-from .models import Product, Variant, Order
+from .models import Variant, Order
+from .catalog import get_catalog, SORT_ORDERS
 from .forms import CheckoutForm
 from .services import cart_lines, totals, reserve_order, settle_order, CartError
 
 def home(request):
-    return render(request, "shop/home.html", {"products": products_qs()[:3]})
+    return render(request, "shop/home.html", {"products": get_catalog().list_products(limit=3)})
 
-def products_qs():
-    return Product.objects.filter(active=True, variants__active=True).annotate(
-        from_price=Min("variants__price", filter=Q(variants__active=True)),
-        in_stock=Exists(Variant.objects.filter(product_id=OuterRef("pk"), active=True, stock__gt=0)),
-    ).order_by("-created", "pk")
 
 def catalog(request):
-    products = products_qs()
+    provider = get_catalog()
     category = request.GET.get("category", "")
-    if category in Product.Category.values:
-        products = products.filter(category=category)
-    else:
+    if category not in dict(provider.categories):
         category = ""
     query = request.GET.get("q", "").strip()[:100]
-    if query:
-        products = products.filter(Q(name__icontains=query) | Q(description__icontains=query))
     sort = request.GET.get("sort", "new")
-    orders = {"new": ("-created", "pk"), "price-asc": ("from_price", "pk"), "price-desc": ("-from_price", "pk")}
-    if sort not in orders:
+    if sort not in SORT_ORDERS:
         sort = "new"
-    products = products.order_by(*orders[sort])
-    return render(request, "shop/catalog.html", {"products": products, "category": category, "categories": Product.Category.choices, "query": query, "sort": sort})
+    products = provider.list_products(category=category, query=query, sort=sort)
+    return render(request, "shop/catalog.html", {
+        "products": products, "category": category, "categories": provider.categories,
+        "query": query, "sort": sort,
+    })
+
 
 def detail(request, slug):
-    product = get_object_or_404(Product, slug=slug, active=True)
-    variants = product.variants.filter(active=True).order_by("price", "sku")
-    return render(request, "shop/detail.html", {"product": product, "variants": variants, "in_stock": variants.filter(stock__gt=0).exists()})
+    result = get_catalog().detail(slug)
+    if result is None:
+        raise Http404("Product not found")
+    return render(request, "shop/detail.html", {
+        "product": result.product, "variants": result.variants,
+        "in_stock": result.product.in_stock,
+    })
+
 
 def cart(request):
     lines = cart_lines(request.session.get("cart", {}))

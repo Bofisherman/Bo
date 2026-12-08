@@ -164,3 +164,41 @@ Once the preview has been reviewed and you explicitly approve the cutover,
 connect your existing domain to the static service and update DNS as prescribed
 by Render. Keep the legacy service intact until the cutover is verified.
 This is not a commercial launch; never collect real orders or customer data here.
+
+## Shopify-ready storefront boundary
+
+The current shop is **local-only**. No Shopify account, billing, credentials,
+remote catalog, or real checkout has been connected or enabled.
+
+- `shop/catalog.py` defines the provider protocol and immutable display records
+  for listing/detail pages: product handle (slug), category, title, description,
+  image, from-price, availability, and variant references/SKUs. Views/templates
+  use this contract, not Django ORM objects.
+- `LocalCatalog` adapts the existing database. This also serves the isolated
+  public static export. Product images, brand assets, type, CSS, and page
+  templates remain reusable when a different provider replaces it.
+- Future Shopify Storefront API provider: map handles, collections, variants,
+  money/currency and availability; support pagination, API error handling,
+  caching, and Shopify-hosted product images. Do not treat Shopify IDs as local
+  integer primary keys; use opaque provider identifiers.
+- Before enabling Shopify purchases, replace the **whole** cart/checkout and
+  order flow with Shopify cart operations and its returned checkout URL; never
+  send Shopify purchases through local stock reservations or Stripe test code.
+  Shopify becomes the source of truth for products, stock, prices and commerce
+  orders. Replace or explicitly integrate the account system using the Customer
+  Account API; do not automatically link existing accounts merely by email.
+- Keep preview export isolated from any real Shopify store. Test with mock or
+  development data first, and require an explicit release decision before
+  enabling real commerce/billing.
+
+Official integration reference:
+https://shopify.dev/docs/storefronts/headless/bring-your-own-stack
+
+## Brand typography
+
+Inter Variable (headlines, UI and body) and Barlow Condensed SemiBold
+(technical/section labels) are self-hosted in `static/shop/fonts/`, with their
+original SIL Open Font License texts. No third-party font request is required.
+Inter source: https://github.com/rsms/inter ; Barlow source:
+https://github.com/google/fonts/tree/main/ofl/barlowcondensed .
+The BOZ wordmark remains provisional text rather than a finalized brand logo.

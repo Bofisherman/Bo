@@ -10,7 +10,7 @@ django.setup()
 from django.core.management import call_command
 from django.test import Client
 from django.urls import reverse
-from shop.models import Product
+from shop.catalog import get_catalog
 
 root = Path(__file__).resolve().parent
 output = root / "preview_dist"
@@ -22,8 +22,7 @@ call_command("migrate", verbosity=0, interactive=False)
 call_command("seed_demo")
 client = Client()
 urls = [reverse("home"), reverse("catalog")]
-urls.extend(reverse("detail", args=[slug]) for slug in
-            Product.objects.filter(active=True).values_list("slug", flat=True))
+urls.extend(reverse("detail", args=[product.slug]) for product in get_catalog().list_products())
 for url in urls:
     response = client.get(url)
     if response.status_code != 200:
