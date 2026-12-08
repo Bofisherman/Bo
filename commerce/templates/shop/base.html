@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="{% static 'shop/style.css' %}"></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="notice">{% if brand_preview %}BOZ / COLLECTION PREVIEW — NOT YET AVAILABLE FOR PURCHASE{% else %}FIELD TEST / DEVELOPMENT STORE — NO REAL PAYMENTS{% endif %}</div>
+<div class="notice">{% if brand_preview %}Collection preview · Not available for purchase{% else %}Development store · No real payments{% endif %}</div>
 <header class="site-header">
   <a class="brand" href="{% url 'home' %}" aria-label="Boz home"><span class="wordmark">BOZ</span><span class="wordmark-sub">BORN TO CAST</span></a>
   <nav class="main-nav" aria-label="Main navigation">
